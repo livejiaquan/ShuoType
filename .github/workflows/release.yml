@@ -43,7 +43,7 @@ jobs:
       # 發布版才合併的設定：固定的簽章憑證、更新公鑰與更新資訊網址。
       RELEASE_CONFIG: src-tauri/tauri.release.conf.json
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
         with:
           # 不把 GITHUB_TOKEN 留在 .git/config，後面的建置步驟讀不到。
           persist-credentials: false
