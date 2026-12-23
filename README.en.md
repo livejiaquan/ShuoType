@@ -4,10 +4,10 @@
 
 # ShuoType
 
-**Speak Mandarin the way you normally do. English terms stay English.**
+**Open-source dictation for macOS, built for Mandarin and mixed Chinese–English speech.**
 
-Hold a hotkey, talk, release, and the text is pasted at the cursor.<br>
-Open-source dictation for macOS, on-device or with your own cloud API keys.
+Hold a hotkey, speak, and release. The text is pasted at the cursor.<br>
+Speech recognition runs on your Mac, or through cloud services with your own API keys.
 
 [繁體中文](README.md) · **English** · [Changelog](CHANGELOG.md) · [Privacy](#privacy)
 
@@ -20,97 +20,95 @@ Open-source dictation for macOS, on-device or with your own cloud API keys.
 
 <br>
 
-<img src="docs/images/demo.webp" width="900" alt="ShuoType demo: ordering speech services in Settings, opening Add Cloud Service to read Deepgram's free tier and data use, then expanding a history entry whose data receipt shows the audio went to api.groq.com">
+<img src="docs/images/demo.webp" width="900" alt="ShuoType demo: reordering speech services in Settings, opening Add Cloud Service to view Deepgram's free tier and data use, then expanding a history entry whose data receipt shows the audio was sent to api.groq.com">
 
-<sub>Demo footage: the real interface with sample data. The interface is in Traditional Chinese.</sub>
+<sub>The demo shows the actual interface with sample data. The interface is in Traditional Chinese.</sub>
 
 </div>
 
 > [!NOTE]
-> **Before you install:** this is the first public preview. The download is Apple Silicon only and **not notarized by Apple**. The interface is Traditional Chinese only, and recognition and output are fixed to Taiwanese Mandarin (Traditional script).
-
-ShuoType is an open-source macOS dictation app built for Mandarin and mixed Chinese/English speech.
+> This is the first public preview. The download supports Apple Silicon only and is not notarized by Apple. The interface is available in Traditional Chinese only, and recognition and output are fixed to Taiwanese Mandarin in Traditional Chinese.
 
 ## How it works
 
-1. **Hold** `fn` (🌐). A recording pill appears at the bottom of the screen.
-2. **Speak**, mixing Mandarin and English terms as you normally would.
-3. **Release**, and the text is pasted wherever your cursor is.
+1. Hold `fn` (🌐). A recording indicator appears at the bottom of the screen.
+2. Speak. Mandarin and English terms can be mixed in the same sentence.
+3. Release the key. The text is pasted into the app where your cursor is.
 
-## Why ShuoType
+## Highlights
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/images/feature-services.webp" alt="The speech service list in Settings: Groq, Google Gemini, then on-device Whisper, used top to bottom">
-      <h3>You choose the order</h3>
-      On-device Whisper is always the last fallback. Add Groq, Deepgram, Gemini and others with your own keys; when one runs out of quota, is busy, or has a key problem, the next one takes the next sentence.
+      <h3>Multiple speech services in a custom order</h3>
+      On-device Whisper is always kept as the last fallback. Cloud services such as Groq, Deepgram and Gemini can be added with your own keys and are used in the order you set. If a service runs out of quota, is busy, or has a key problem, the next sentence goes to the next service.
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/feature-guide.webp" alt="The Add Cloud Service panel with Deepgram expanded: free tier, credit card, data use, Chinese support">
-      <h3>Know what you are signing up for</h3>
-      Free tiers, whether a credit card is needed, and whether audio may be used for training are listed for each service, with links to the official pages. A service gets your audio only after you add it and confirm.
+      <h3>Cost and data use shown before you add a service</h3>
+      The Add Cloud Service panel lists each provider's free tier, whether a credit card is required, and whether audio may be used for training, with links to the official pages. A service receives your audio only after you add it and confirm.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/images/feature-receipt.webp" alt="An expanded history entry: the original words, the cleaned-up text, and a data receipt listing api.groq.com and Gemini">
-      <h3>A receipt for every entry</h3>
-      What was sent, to which domain, and how long it took. With AI clean-up on, the original words are kept too, and <code>⌃⌘Z</code> swaps the pasted text back to them.
+      <h3>A data receipt for each dictation</h3>
+      The history records what was sent, to which domain, and how long it took. When AI clean-up is on, the original transcript is kept as well, and <code>⌃⌘Z</code> replaces the pasted text with it.
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/feature-dictionary.webp" alt="The dictionary page adding the word Kubernetes, with FedAvg, non-IID and other saved terms behind it">
-      <h3>Teach a term once</h3>
-      Add names and jargon such as FedAvg, non-IID or Kubernetes so recognition gets them right, or set fixed replacements for words that keep coming out wrong.
+      <h3>Personal dictionary</h3>
+      Names and technical terms such as FedAvg, non-IID or Kubernetes can be added so that recognition uses them as hints. Fixed replacements can be set for words that are often misrecognized.
     </td>
   </tr>
 </table>
 
 ## Features
 
-- **On-device or bring-your-own-key cloud.** Speech recognition runs on-device with Whisper, or through ElevenLabs, Google Gemini, Groq, Deepgram, OpenAI, or Mistral with your own API key.
-- **Nothing leaves your Mac by default.** API keys live in the macOS Keychain.
-- **Optional AI clean-up, translation and rewriting** (Google Gemini, or an OpenAI-compatible endpoint you configure). If clean-up fails, or would add numbers or drop a negation, the raw transcript is pasted instead.
-- **Never lose a dictation.** If the text cannot be pasted, a card offers to copy it; `⌃⌘V` pastes the last result again.
+- **Speech recognition**: runs on-device with Whisper, or through ElevenLabs, Google Gemini, Groq, Deepgram, OpenAI or Mistral with your own API key.
+- **Local by default**: audio and text stay on your Mac unless you add a cloud service. API keys are stored in the macOS Keychain.
+- **AI clean-up, translation and rewriting** (optional): uses Google Gemini or an OpenAI-compatible endpoint that you configure. If clean-up fails, adds numbers that were not in the transcript, or drops a negation, the raw transcript is pasted instead.
+- **Recovery when pasting fails**: if the text cannot be pasted, a card offers to copy it, and `⌃⌘V` pastes the last result again.
 
 ## Install
 
 1. Download the `.dmg` from [Releases](https://github.com/livejiaquan/ShuoType/releases) (Apple Silicon only) and drag ShuoType into Applications.
-2. The app is ad-hoc signed and **not notarized by Apple**, so macOS blocks the first launch. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
-3. ShuoType then walks you through granting Microphone (to record) and Accessibility (to catch the hotkey and paste) access.
+2. The app is ad-hoc signed and not notarized by Apple, so macOS blocks the first launch. Open **System Settings → Privacy & Security**, scroll to the bottom, and click **Open Anyway**.
+3. On first launch, ShuoType asks for Microphone access (to record) and Accessibility access (to receive the hotkey and paste text).
 
-On Intel Macs, build from source; the steps are in the [Chinese README](README.md#從原始碼建置).
+For Intel Macs, build from source. The steps are in the [Chinese README](README.md#從原始碼建置).
 
 ## Privacy
 
-There is no analytics and no account. Audio and screen text stay on your Mac unless you add a cloud service and confirm it. The only other network request is the update check against GitHub's release API. The full breakdown, including what each cloud service receives, is in the [Chinese README](README.md#隱私與資料去向).
+ShuoType has no analytics and no accounts. Audio and screen text stay on your Mac unless you add a cloud service and confirm it. The only other network request is the update check against GitHub's release API. A full description, including what each cloud service receives, is in the [Chinese README](README.md#隱私與資料去向).
 
 ## Limitations
 
-- The interface is Traditional Chinese only; recognition and output are fixed to Taiwanese Mandarin (Traditional script).
-- Tested on macOS 26 only, although the app declares macOS 11 as the minimum.
-- The `fn` key works only on Apple keyboards. Pick another hotkey if you use a third-party keyboard.
+- The interface is available in Traditional Chinese only. Recognition and output are fixed to Taiwanese Mandarin in Traditional Chinese.
+- ShuoType has been tested only on macOS 26, although the app declares macOS 11 as the minimum.
+- The `fn` key often does not reach macOS on non-Apple keyboards. Choose another hotkey in that case.
 
 ## Feedback
 
-- Bugs and suggestions: open an [issue](https://github.com/livejiaquan/ShuoType/issues). In the app, **? → 回報問題…** copies the version, system and diagnostic log for you to paste; it contains no dictated text, audio or keys.
-- Security issues: report privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
-- Code contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Report bugs and suggestions in [Issues](https://github.com/livejiaquan/ShuoType/issues). In the app, **? → 回報問題…** copies the version, system information and diagnostic log so that you can paste them into the issue. The copied text does not include dictated text, audio or API keys.
+- Report security issues privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+- For code contributions, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Acknowledgments
 
-ShuoType uses these open-source projects:
+ShuoType uses the following open-source projects:
 
-- [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and ggml: the on-device speech engine that runs Whisper models.
-- [Tauri](https://tauri.app/): the desktop app framework.
-- [OpenCC](https://github.com/BYVoid/OpenCC) (via ferrous-opencc): conversion to Taiwanese Traditional Chinese wording.
-- [Opus](https://opus-codec.org/): compresses audio before upload.
+- [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and ggml: the on-device speech engine, used to run Whisper models.
+- [Tauri](https://tauri.app/): the desktop application framework.
+- [OpenCC](https://github.com/BYVoid/OpenCC) (via ferrous-opencc): converts output to Taiwanese Traditional Chinese wording.
+- [Opus](https://opus-codec.org/): audio compression before upload.
 - [handy-keys](https://github.com/handy-computer/handy-keys): global hotkey listening.
-- [Handy](https://github.com/cjpais/Handy): the build script for the Apple Intelligence bridge is adapted from its `build.rs`.
-- [OpenTypeless](https://github.com/tover0314-w/opentypeless): the AI clean-up prompt rules are adapted from it.
+- [Handy](https://github.com/cjpais/Handy): the build script for the Apple Intelligence bridge is adapted from Handy's `build.rs`.
+- [OpenTypeless](https://github.com/tover0314-w/opentypeless): the AI clean-up prompt rules are adapted from OpenTypeless.
 
-The full list with license texts is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and in the app under Settings → About.
+The full list and license texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). They can also be viewed in the app under Settings → About.
 
 ## License
 
-[MIT](LICENSE)
+ShuoType is released under the [MIT License](LICENSE). Third-party licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
