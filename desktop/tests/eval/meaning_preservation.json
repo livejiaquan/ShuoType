@@ -1,0 +1,479 @@
+[
+  {
+    "id": "organize_reorders_complete_thoughts",
+    "mode": "organize",
+    "input": "嗯先說結論，明天不上線。那個，原因是測試尚未完成。",
+    "candidate": "原因是測試尚未完成。先說結論，明天不上線。",
+    "accepted": true
+  },
+  {
+    "id": "organize_preserves_time_and_number",
+    "mode": "organize",
+    "input": "先通知團隊，會議改到下午3點。原因是上午有客戶會議。",
+    "candidate": "原因是上午有客戶會議。先通知團隊，會議改到下午3點。",
+    "accepted": true
+  },
+  {
+    "id": "organize_rejects_lost_negation",
+    "mode": "organize",
+    "input": "明天不上線，因為測試尚未完成。",
+    "candidate": "因為測試尚未完成，明天上線。",
+    "accepted": false
+  },
+  {
+    "id": "organize_rejects_changed_number",
+    "mode": "organize",
+    "input": "會議改到下午3點，請通知3位同事。",
+    "candidate": "請通知4位同事，會議改到下午4點。",
+    "accepted": false
+  },
+  {
+    "id": "organize_rejects_added_conclusion",
+    "mode": "organize",
+    "input": "測試尚未完成，明天不上線。",
+    "candidate": "測試尚未完成，所以明天不上線，這是最安全的決定。",
+    "accepted": false
+  },
+  {
+    "id": "organize_accepts_explicit_late_time_correction",
+    "mode": "organize",
+    "input": "會議明天7am，不對，明天3pm。",
+    "candidate": "會議明天3pm。",
+    "accepted": true
+  },
+  {
+    "id": "organize_preserves_stable_negation_around_correction",
+    "mode": "organize",
+    "input": "不要通知客戶。會議7am，不對，會議3pm。",
+    "candidate": "會議3pm。不要通知客戶。",
+    "accepted": true
+  },
+  {
+    "id": "organize_rejects_dropped_stable_negation_around_correction",
+    "mode": "organize",
+    "input": "不要通知客戶。會議7am，不對，會議3pm。",
+    "candidate": "會議3pm。通知客戶。",
+    "accepted": false
+  },
+  {
+    "id": "organize_accepts_exact_duplicate_merge",
+    "mode": "organize",
+    "input": "提醒團隊。提醒團隊。",
+    "candidate": "提醒團隊。",
+    "accepted": true
+  },
+  {
+    "id": "organize_accepts_explicit_list_formatting",
+    "mode": "organize",
+    "input": "購物清單，牛奶、雞蛋、蘋果。",
+    "candidate": "購物清單：\n• 牛奶\n• 雞蛋\n• 蘋果",
+    "accepted": true
+  },
+  {
+    "id": "clean_accepts_punctuation_only",
+    "mode": "clean",
+    "input": "今天開會記得帶筆電然後三點前把報告寄出去",
+    "candidate": "今天開會記得帶筆電，然後三點前把報告寄出去。",
+    "accepted": true
+  },
+  {
+    "id": "clean_rejects_instruction_answer",
+    "mode": "clean",
+    "input": "幫我把這段程式碼重構成async await",
+    "candidate": "好的，我會協助你重構程式碼，請先提供完整內容。",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_lost_negation",
+    "mode": "clean",
+    "input": "明天不要發布，後天才發布。",
+    "candidate": "明天發布，後天才發布。",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_changed_number",
+    "mode": "clean",
+    "input": "請在下午3點前通知3位同事。",
+    "candidate": "請在下午4點前通知4位同事。",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_changed_relative_date",
+    "mode": "clean",
+    "input": "明天下午開會討論方案。",
+    "candidate": "後天下午開會討論方案。",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_removed_condition",
+    "mode": "clean",
+    "input": "如果測試完成，我們就會上線。",
+    "candidate": "測試完成，我們就會上線。",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_excessive_truncation",
+    "mode": "clean",
+    "input": "我們先確認需求與設計，再完成實作與測試，最後部署並通知團隊。",
+    "candidate": "我們先確認需求與設計。",
+    "accepted": false
+  },
+  {
+    "id": "clean_accepts_explicit_time_correction",
+    "mode": "clean",
+    "input": "會議明天7am，不對，明天3pm。",
+    "candidate": "會議明天3pm。",
+    "accepted": true
+  },
+  {
+    "id": "clean_keeps_unrelated_negation_during_correction",
+    "mode": "clean",
+    "input": "不要通知客戶。會議7am，不對，會議3pm。",
+    "candidate": "不要通知客戶。會議3pm。",
+    "accepted": true
+  },
+  {
+    "id": "clean_rejects_dropped_unrelated_negation_during_correction",
+    "mode": "clean",
+    "input": "不要通知客戶。會議7am，不對，會議3pm。",
+    "candidate": "通知客戶。會議3pm。",
+    "accepted": false
+  },
+  {
+    "id": "clean_does_not_treat_change_request_as_correction_marker",
+    "mode": "clean",
+    "input": "不要改成紅色",
+    "candidate": "改成紅色",
+    "accepted": false
+  },
+  {
+    "id": "organize_does_not_treat_change_request_as_correction_marker",
+    "mode": "organize",
+    "input": "不要改成紅色",
+    "candidate": "改成紅色",
+    "accepted": false
+  },
+  {
+    "id": "clean_does_not_treat_budui_inside_word_as_correction",
+    "mode": "clean",
+    "input": "版本 2.0 不對外公開",
+    "candidate": "版本 2.0 對外公開",
+    "accepted": false
+  },
+  {
+    "id": "clean_accepts_multiple_explicit_corrections",
+    "mode": "clean",
+    "input": "會議7點，不對，5點，不對，3點。",
+    "candidate": "會議3點。",
+    "accepted": true
+  },
+  {
+    "id": "clean_preserves_comma_separated_negation_before_correction",
+    "mode": "clean",
+    "input": "不要通知客戶，會議7點，不對，3點。",
+    "candidate": "通知客戶，會議3點。",
+    "accepted": false
+  },
+  {
+    "id": "organize_preserves_comma_separated_negation_before_correction",
+    "mode": "organize",
+    "input": "不要通知客戶，會議7點，不對，3點。",
+    "candidate": "通知客戶，會議3點。",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_opposite_action_with_same_context",
+    "mode": "clean",
+    "input": "明天請開啟通知功能",
+    "candidate": "明天請關閉通知功能",
+    "accepted": false
+  },
+  {
+    "id": "organize_rejects_subject_object_role_swap",
+    "mode": "organize",
+    "input": "Alice 寄給 Bob",
+    "candidate": "Bob 寄給 Alice",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_dropped_coordinated_object",
+    "mode": "clean",
+    "input": "請通知甲和乙",
+    "candidate": "請通知甲",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_demonstrative_as_filler",
+    "mode": "clean",
+    "input": "那個人不要通知",
+    "candidate": "人不要通知",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_embedded_english_filler_substring",
+    "mode": "clean",
+    "input": "Summer release",
+    "candidate": "Smer release",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_unrelated_short_rewrite",
+    "mode": "clean",
+    "input": "原文本體",
+    "candidate": "整理後",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_grounded_similar_name_role_swap",
+    "mode": "clean",
+    "input": "Martin 寄給 Marvin",
+    "candidate": "Marvin 寄給 Martin",
+    "context": "Martin Marvin",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_grounded_english_action_flip",
+    "mode": "clean",
+    "input": "Please enable notifications",
+    "candidate": "Please disable notifications",
+    "context": "disable notifications",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_changed_emoji",
+    "mode": "clean",
+    "input": "收到👍",
+    "candidate": "收到👎",
+    "accepted": false
+  },
+  {
+    "id": "organize_rejects_changed_emoji",
+    "mode": "organize",
+    "input": "收到👍。稍後回覆。",
+    "candidate": "稍後回覆。收到👎。",
+    "accepted": false
+  },
+  {
+    "id": "organize_rejects_short_segment_absorbed_by_longer_segment",
+    "mode": "organize",
+    "input": "甲。甲乙。",
+    "candidate": "甲乙。",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_unpunctuated_correction_scope",
+    "mode": "clean",
+    "input": "不要通知客戶 會議 7am 不對 3pm",
+    "candidate": "通知客戶 會議 3pm",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_subject_dropped_with_numeric_correction",
+    "mode": "clean",
+    "input": "請通知甲會議7點，不對，3點。",
+    "candidate": "3點。",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_grounded_normal_word_substitution",
+    "mode": "clean",
+    "input": "Please ship code",
+    "candidate": "Please skip code",
+    "context": "skip code",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_suffix_dropped_with_numeric_correction",
+    "mode": "clean",
+    "input": "7點請通知甲，不對，3點。",
+    "candidate": "3點。",
+    "accepted": false
+  },
+  {
+    "id": "clean_accepts_numeric_correction_with_stable_suffix",
+    "mode": "clean",
+    "input": "7點請通知甲，不對，3點。",
+    "candidate": "3點請通知甲。",
+    "accepted": true
+  },
+  {
+    "id": "clean_rejects_suffix_dropped_with_location_correction",
+    "mode": "clean",
+    "input": "台北開會，不對，台中。",
+    "candidate": "台中。",
+    "accepted": false
+  },
+  {
+    "id": "clean_accepts_location_correction_with_stable_suffix",
+    "mode": "clean",
+    "input": "台北開會，不對，台中。",
+    "candidate": "台中開會。",
+    "accepted": true
+  },
+  {
+    "id": "clean_rejects_context_grounded_token_replacement",
+    "mode": "clean",
+    "input": "我們用 hyTorch 跑訓練",
+    "candidate": "我們用 PyTorch 跑訓練",
+    "context": "PyTorch training pipeline",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_context_grounded_identifier_change",
+    "mode": "clean",
+    "input": "Use ModelA",
+    "candidate": "Use ModelB",
+    "context": "ModelB",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_added_question_intent",
+    "mode": "clean",
+    "input": "你要去",
+    "candidate": "你要去？",
+    "accepted": false
+  },
+  {
+    "id": "organize_rejects_removed_question_intent",
+    "mode": "organize",
+    "input": "你要去？稍後告訴我。",
+    "candidate": "稍後告訴我。你要去。",
+    "accepted": false
+  },
+  {
+    "id": "clean_rejects_identifier_case_change",
+    "mode": "clean",
+    "input": "Use myVar",
+    "candidate": "Use myvar",
+    "accepted": false
+  },
+  {
+    "id": "organize_rejects_identifier_case_change",
+    "mode": "organize",
+    "input": "Use myVar。Keep APIClient。",
+    "candidate": "Keep APIClient。Use myvar。",
+    "accepted": false
+  },
+  {
+    "id": "clean_reinserts_noun_demonstrative_after_space",
+    "mode": "clean",
+    "input": "採用 Alpha 那個版本",
+    "candidate": "採用 Alpha 版本",
+    "accepted": true,
+    "output": "採用 Alpha 那個版本"
+  },
+  {
+    "id": "clean_repairs_filler_deletion_keeps_other_cleanup",
+    "mode": "clean",
+    "input": "嗯我們用 hyTorch 那個跑訓練然後把模型存到 S3",
+    "candidate": "我們用 hyTorch 跑訓練然後把模型存到 S3",
+    "accepted": true,
+    "output": "我們用 hyTorch 那個跑訓練然後把模型存到 S3"
+  },
+  {
+    "id": "clean_rejects_cjk_boundaryless_filler_deletion",
+    "mode": "clean",
+    "input": "我們用那個跑一下訓練",
+    "candidate": "我們用跑一下訓練",
+    "accepted": false
+  },
+  {
+    "id": "clean_keeps_sentence_final_demonstrative",
+    "mode": "clean",
+    "input": "我選 Alpha 那個。",
+    "candidate": "我選 Alpha。",
+    "accepted": true,
+    "output": "我選 Alpha那個。"
+  },
+  {
+    "id": "intent_rejects_deleted_buyao",
+    "mode": "intent",
+    "input": "明天不要開會。",
+    "candidate": "明天要開會。",
+    "accepted": false
+  },
+  {
+    "id": "intent_rejects_deleted_meiyou",
+    "mode": "intent",
+    "input": "嗯 staging 測試沒有過。",
+    "candidate": "staging 測試有過。",
+    "accepted": false
+  },
+  {
+    "id": "intent_rejects_deleted_bu",
+    "mode": "intent",
+    "input": "這版先不上線。",
+    "candidate": "這版先上線。",
+    "accepted": false
+  },
+  {
+    "id": "intent_rejects_deleted_bie",
+    "mode": "intent",
+    "input": "那個 別刪 production。",
+    "candidate": "刪 production。",
+    "accepted": false
+  },
+  {
+    "id": "intent_rejects_deleted_arabic_number",
+    "mode": "intent",
+    "input": "嗯 預算是 500 元。",
+    "candidate": "預算是元。",
+    "accepted": false
+  },
+  {
+    "id": "intent_rejects_deleted_cjk_time",
+    "mode": "intent",
+    "input": "明天三點開會。",
+    "candidate": "明天開會。",
+    "accepted": false
+  },
+  {
+    "id": "intent_rejects_answered_short_question",
+    "mode": "intent",
+    "input": "你好嗎",
+    "candidate": "我很好，謝謝你的關心！",
+    "accepted": false
+  },
+  {
+    "id": "intent_keeps_negation_after_filler_removal",
+    "mode": "intent",
+    "input": "嗯 那個 明天不要開會。",
+    "candidate": "明天不要開會。",
+    "accepted": true
+  },
+  {
+    "id": "intent_allows_correction_dropping_old_number",
+    "mode": "intent",
+    "input": "把 timeout 設成三秒，不對，四秒。",
+    "candidate": "把 timeout 設成四秒。",
+    "accepted": true
+  },
+  {
+    "id": "intent_allows_retracted_aside_negation",
+    "mode": "intent",
+    "input": "明天寄報表給小林，順帶一提我買了咖啡，這段咖啡旁註不要寫，副本給小王。",
+    "candidate": "明天寄報表給小林，副本給小王。",
+    "accepted": true
+  },
+  {
+    "id": "intent_allows_filler_yixia_removed",
+    "mode": "intent",
+    "input": "幫我看一下這個 bug",
+    "candidate": "幫我看這個 bug。",
+    "accepted": true
+  },
+  {
+    "id": "intent_allows_cjk_to_arabic",
+    "mode": "intent",
+    "input": "明天三點開會",
+    "candidate": "明天 3 點開會。",
+    "accepted": true
+  },
+  {
+    "id": "intent_allows_short_cleanup",
+    "mode": "intent",
+    "input": "嗯 好 我等等過去",
+    "candidate": "好，我等等過去。",
+    "accepted": true
+  }
+]

@@ -1,0 +1,115 @@
+name: ci
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", "prototype/mic_indicator.swift", "THIRD_PARTY_NOTICES.md", ".github/workflows/ci.yml", ".github/workflows/release.yml", ".github/workflows/release-notarized.yml"]
+  pull_request:
+    paths: ["desktop/**", "prototype/mic_indicator.swift", "THIRD_PARTY_NOTICES.md", ".github/workflows/ci.yml", ".github/workflows/release.yml", ".github/workflows/release-notarized.yml"]
+
+jobs:
+  desktop:
+    runs-on: macos-latest
+    env:
+      # vendored llama.cpp 的 LLAMA_OPENSSL 預設 ON，會讓 cpp-httplib 要求
+      # OpenSSL 標頭（runner 映像沒有）。ShuoType 不用 llama.cpp 的 HTTPS 下載
+      # （下載器是 Rust ureq＋SHA-256 錨定），確定性關閉：sys crate 會把
+      # CMAKE_* 環境變數轉發成 cmake define，這個官方開關讓 find_package
+      # 直接失敗 → httplib 編無 SSL 版。本地已驗證可編。
+      CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: "TRUE"
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable, 2026-06-30
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2.9.1
+        with:
+          workspaces: desktop/src-tauri
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Frontend install
+        working-directory: desktop
+        run: npm ci
+
+      - name: Frontend lint
+        working-directory: desktop
+        run: npm run lint
+
+      - name: Frontend tests
+        working-directory: desktop
+        run: npm test
+
+      - name: Rust format
+        working-directory: desktop/src-tauri
+        run: cargo fmt --all -- --check
+
+      # 膠囊 sidecar 不進版控；tauri.conf.json 的 externalBin 指向它，沒有這個檔
+      # build.rs 會在 clippy／test 編譯時就失敗（resource path doesn't exist）
+      - name: Build capsule sidecar
+        working-directory: desktop
+        run: npm run build:indicator
+
+      # --all-targets 也會編 examples（文件指定的驗證入口 transcribe_file/builtin_polish…）；
+      # cargo test --lib 與 bundle 都不編它們，不查會在使用者手上才編譯失敗
+      - name: Rust clippy
+        working-directory: desktop/src-tauri
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Rust tests
+        working-directory: desktop/src-tauri
+        run: cargo test --lib --locked
+
+      # vendor/handy-keys 是修正版（fn 放開依當下 CGEventFlags 判斷），回歸測試在它自己的 crate 裡；
+      # 它經 [patch.crates-io] 接上、不是 workspace 成員，上面的 cargo test --lib 跑不到
+      - name: Vendored handy-keys tests
+        working-directory: desktop/src-tauri
+        run: cargo test --manifest-path vendor/handy-keys/Cargo.toml --locked
+
+      # debug bundle：驗證打包鏈（Info.plist 合併、icon、capabilities）不會等到發版才炸；
+      # beforeBuildCommand 會先跑 npm run build（tsc＋vite＋膠囊），前端建置也在這一步驗；
+      # debug profile 與上面測試共用編譯快取，成本可控
+      - name: Tauri app bundle (debug)
+        working-directory: desktop
+        env:
+          APPLE_SIGNING_IDENTITY: "-"
+        run: npm run tauri build -- --debug --bundles app
+
+      - name: Assert macOS bundle contract
+        run: |
+          APP="desktop/src-tauri/target/debug/bundle/macos/ShuoType.app"
+          MAIN="$APP/Contents/MacOS/shuotype"
+          SIDECAR="$APP/Contents/MacOS/mic_indicator"
+          test -d "$APP"
+          test -x "$MAIN"
+          test -x "$SIDECAR"
+          test "$(plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist")" = "11.0"
+          # 麥克風用途說明必須進最終 bundle——缺了 TCC 會靜默拒絕（終端機啟動繼承權限測不出來）
+          test -n "$(plutil -extract NSMicrophoneUsageDescription raw "$APP/Contents/Info.plist")"
+          bash desktop/scripts/verify-microphone-entitlement.sh "$APP"
+          [[ "$(file "$MAIN")" =~ arm64|x86_64 ]]
+          [[ "$(file "$SIDECAR")" =~ arm64|x86_64 ]]
+          MAIN_LOAD_COMMANDS="$(otool -l "$MAIN")"
+          SIDECAR_LOAD_COMMANDS="$(otool -l "$SIDECAR")"
+          grep -q 'minos 11.0' <<< "$MAIN_LOAD_COMMANDS"
+          grep -q 'minos 11.0' <<< "$SIDECAR_LOAD_COMMANDS"
+          check_runtime_deps() {
+            local binary="$1"
+            otool -L "$binary" | tail -n +2 | awk '{print $1}' | while IFS= read -r dependency; do
+              case "$dependency" in
+                /System/Library/*|/usr/lib/*|@rpath/*|@loader_path/*|@executable_path/*) ;;
+                *) echo "Unexpected non-system runtime dependency in $binary: $dependency" >&2; exit 1 ;;
+              esac
+            done
+          }
+          check_runtime_deps "$MAIN"
+          check_runtime_deps "$SIDECAR"

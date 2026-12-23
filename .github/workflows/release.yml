@@ -1,0 +1,192 @@
+name: release
+
+# 推送 `v<版本>` tag 時，在 Apple Silicon runner 上編出 ad-hoc 簽章（未經 Apple 公證）的
+# ShuoType.app，包成 dmg、附 SHA256，建立「草稿＋預覽版」GitHub Release。
+# 不需要任何 Apple secrets；草稿要維護者在 GitHub 上檢查後手動發布。
+# 需要 Developer ID 簽章與公證的流程另見 release-notarized.yml（選用、手動觸發）。
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # 建置只拿唯讀權限：npm ci 的 install script、cargo 的 build.rs 與 cmake 都在這個 job 跑，
+  # 任何一個相依套件出事都不該拿到能寫入 repo 或 Release 的 token。
+  build-arm64:
+    # 釘住映像版本（不用 macos-latest），發版用的工具鏈不會無聲換掉；與 ci.yml 目前跑的映像同一版。
+    # GitHub 停用某版映像時這裡要跟著換（macos-14 已於 2026-11-02 下架）。
+    runs-on: macos-26
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      dmg: ${{ steps.package.outputs.dmg }}
+    env:
+      # 與 ci.yml 一致：ShuoType 不用 llama.cpp 的 HTTPS 下載，確定性編無 SSL 的 cpp-httplib。
+      CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: "TRUE"
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          # 不把 GITHUB_TOKEN 留在 .git/config，後面的建置步驟讀不到。
+          persist-credentials: false
+
+      - name: Require tag to equal the app version
+        id: version
+        run: |
+          TAURI_VERSION="$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")"
+          PACKAGE_VERSION="$(node -p "require('./desktop/package.json').version")"
+          CARGO_VERSION="$(awk -F '"' '/^version = "/ { print $2; exit }' desktop/src-tauri/Cargo.toml)"
+          test "$TAURI_VERSION" = "$PACKAGE_VERSION" || {
+            echo "tauri.conf.json ($TAURI_VERSION) != package.json ($PACKAGE_VERSION)" >&2
+            exit 1
+          }
+          test "$TAURI_VERSION" = "$CARGO_VERSION" || {
+            echo "tauri.conf.json ($TAURI_VERSION) != Cargo.toml ($CARGO_VERSION)" >&2
+            exit 1
+          }
+          test "$GITHUB_REF_NAME" = "v$TAURI_VERSION" || {
+            echo "Tag $GITHUB_REF_NAME does not match version v$TAURI_VERSION" >&2
+            exit 1
+          }
+          echo "version=$TAURI_VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable, 2026-06-30
+        with:
+          targets: aarch64-apple-darwin
+
+      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2.9.1
+        with:
+          workspaces: desktop/src-tauri
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build ad-hoc signed app
+        working-directory: desktop
+        env:
+          # "-" = ad-hoc 簽章：不需要 Apple 帳號；麥克風 entitlement 仍會簽進去。
+          APPLE_SIGNING_IDENTITY: "-"
+        run: |
+          export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/workspace --remap-path-prefix=$HOME/.cargo=/cargo"
+          npm run tauri build -- --target aarch64-apple-darwin --bundles app
+
+      - name: Verify app bundle
+        id: verify
+        run: |
+          APP="desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/ShuoType.app"
+          MAIN="$APP/Contents/MacOS/shuotype"
+          SIDECAR="$APP/Contents/MacOS/mic_indicator"
+          test -d "$APP"
+          test -x "$MAIN"
+          test -x "$SIDECAR"
+          test "$(lipo -archs "$MAIN")" = "arm64"
+          test "$(lipo -archs "$SIDECAR")" = "arm64"
+          test "$(plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist")" = "11.0"
+          # 麥克風用途說明必須進最終 bundle，缺了 macOS 會靜默拒絕收音。
+          test -n "$(plutil -extract NSMicrophoneUsageDescription raw "$APP/Contents/Info.plist")"
+          MAIN_LOAD_COMMANDS="$(otool -l "$MAIN")"
+          SIDECAR_LOAD_COMMANDS="$(otool -l "$SIDECAR")"
+          grep -q 'minos 11.0' <<< "$MAIN_LOAD_COMMANDS"
+          grep -q 'minos 11.0' <<< "$SIDECAR_LOAD_COMMANDS"
+          check_runtime_deps() {
+            local binary="$1"
+            otool -L "$binary" | tail -n +2 | awk '{print $1}' | while IFS= read -r dependency; do
+              case "$dependency" in
+                /System/Library/*|/usr/lib/*|@rpath/*|@loader_path/*|@executable_path/*) ;;
+                *) echo "Unexpected non-system runtime dependency in $binary: $dependency" >&2; exit 1 ;;
+              esac
+            done
+          }
+          check_runtime_deps "$MAIN"
+          check_runtime_deps "$SIDECAR"
+          if strings "$MAIN" | grep -F "$GITHUB_WORKSPACE"; then
+            echo "Main binary leaks the GitHub workspace path" >&2
+            exit 1
+          fi
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          bash desktop/scripts/verify-microphone-entitlement.sh "$APP"
+          echo "app=$APP" >> "$GITHUB_OUTPUT"
+
+      - name: Package dmg and SHA256
+        id: package
+        env:
+          APP: ${{ steps.verify.outputs.app }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          OUT="$RUNNER_TEMP/release"
+          STAGE="$RUNNER_TEMP/dmg-stage"
+          DMG_NAME="ShuoType_${VERSION}_aarch64.dmg"
+          mkdir -p "$OUT" "$STAGE"
+          ditto "$APP" "$STAGE/ShuoType.app"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "ShuoType" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$OUT/$DMG_NAME"
+          hdiutil verify "$OUT/$DMG_NAME"
+          (cd "$OUT" && shasum -a 256 "$DMG_NAME" > "$DMG_NAME.sha256")
+          cat "$OUT/$DMG_NAME.sha256"
+          echo "dir=$OUT" >> "$GITHUB_OUTPUT"
+          echo "dmg=$DMG_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Upload dmg for the publish job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-dmg
+          path: |
+            ${{ steps.package.outputs.dir }}/${{ steps.package.outputs.dmg }}
+            ${{ steps.package.outputs.dir }}/${{ steps.package.outputs.dmg }}.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  # 只有這個 job 有寫入權限：不 checkout、不裝任何相依套件，只把上一個 job 驗證過的 dmg 建成草稿 Release。
+  publish:
+    needs: build-arm64
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # 建立草稿 Release 與上傳檔案
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-dmg
+          path: ${{ runner.temp }}/release
+
+      - name: Create draft pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT: ${{ runner.temp }}/release
+          DMG: ${{ needs.build-arm64.outputs.dmg }}
+          VERSION: ${{ needs.build-arm64.outputs.version }}
+        run: |
+          (cd "$OUT" && sha256sum -c "$DMG.sha256")
+          NOTES="$RUNNER_TEMP/notes.md"
+          {
+            echo "Apple Silicon（M 系列）專用。這個 App 沒有經過 Apple 公證（ad-hoc 簽章），第一次打開請照 README「下載與第一次打開」的步驟。"
+            echo
+            echo "Apple Silicon only. This build is ad-hoc signed and not notarized by Apple; see \"Install\" in the English section of the README (https://github.com/$GITHUB_REPOSITORY#english)."
+            echo
+            echo "SHA256:"
+            echo
+            echo '```'
+            cat "$OUT/$DMG.sha256"
+            echo '```'
+          } > "$NOTES"
+          gh release create "$GITHUB_REF_NAME" \
+            "$OUT/$DMG" "$OUT/$DMG.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --draft \
+            --prerelease \
+            --title "ShuoType $VERSION" \
+            --notes-file "$NOTES"

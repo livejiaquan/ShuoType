@@ -1,0 +1,54 @@
+/* ── 設定視窗四個分類（2026-12-05 UI 收斂） ── */
+
+/* 快捷鍵：錄製中的提示、預設選單標出目前項 */
+.settings-modal .hotkey-recording-hint { color: var(--muted); font-size: .928571rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hotkey-preset-options button { display: flex; align-items: center; gap: 6px; }
+.hotkey-preset-check { flex: 0 0 14px; width: 14px; color: var(--accent-text); text-align: center; }
+.hotkey-preset-options .keycap { background: transparent; box-shadow: none; padding: 1px 6px; }
+
+/* 麥克風：目前值在右側，跟「更改…」同一列 */
+.settings-modal .row-control:has(> .mic-row-value) { width: auto; flex: 0 1 auto; max-width: 62%; }
+.mic-row-value { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; flex-wrap: nowrap !important; }
+.mic-row-current { min-width: 0; color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mic-row-value .btn { flex-shrink: 0; white-space: nowrap; }
+
+/* 本機模型：下拉選單和下載／使用放同一列 */
+.settings-modal .row-control:has(> .model-row-controls) { width: auto; flex: 0 1 340px; }
+.settings-modal .model-row-controls { flex-wrap: nowrap; align-items: center; }
+.settings-modal .model-row-controls .select { flex: 1 1 auto; width: auto; min-width: 0; }
+.settings-modal .model-row-controls > :not(.select) { flex-shrink: 0; white-space: nowrap; }
+
+/* AI 整理：金鑰列裡的測試連線與更換 */
+.ai-key-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: nowrap !important; }
+.ai-key-actions .btn { flex-shrink: 0; white-space: nowrap; }
+.settings-modal .row-control:has(> .ai-key-actions) { width: auto; flex: 0 0 auto; }
+
+/* 上一次讀到的內容：一列一個欄位，標籤欄寬對齊，內容可換行 */
+.context-audit-group { display: contents; }
+.context-audit-text.context-audit-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; }
+.context-audit-fields > div { display: contents; }
+.context-audit-fields dt { color: var(--muted); }
+.context-audit-fields dd { margin: 0; min-width: 0; }
+
+/* 關於：頁首、標語、連結列 */
+.about-header { display: flex; align-items: center; gap: 16px; }
+.about-icon { width: 56px; height: 56px; flex: 0 0 56px; }
+.about-title { flex: 1; min-width: 0; }
+.about-title h2 { font-size: 1.285714rem; font-weight: 650; line-height: 1.3; }
+.about-version { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; color: var(--muted); font-size: .928571rem; }
+.about-newer { color: var(--accent-text); }
+.about-header > .btn, .about-header > .btn-primary { flex-shrink: 0; white-space: nowrap; }
+.about-tagline { margin: 16px 0 28px; color: var(--label); font-size: 1rem; line-height: 1.6; }
+.settings-about .update-message { margin: -16px 0 24px; }
+.settings-link-rows { display: flex; flex-direction: column; margin-top: 12px; border-top: 1px solid var(--hairline); }
+.settings-link-row { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 10px 0; text-align: left; color: var(--text); }
+.settings-link-row + .settings-link-row { border-top: 1px solid var(--hairline); }
+/* hover 底色往左右各延伸 10px，分隔線仍對齊內容邊緣 */
+.settings-link-row:hover { background: var(--hover); box-shadow: -10px 0 0 var(--hover), 10px 0 0 var(--hover); }
+.settings-link-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.settings-link-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.settings-link-icon { color: var(--muted); font-size: 1rem; }
+
+/* 首頁資料去向卡：標籤用淡色小字，值是重點 */
+.home-data-route dt { color: var(--faint); font-size: .857143rem; }
+.home-data-route dd { overflow-wrap: break-word; word-break: keep-all; }

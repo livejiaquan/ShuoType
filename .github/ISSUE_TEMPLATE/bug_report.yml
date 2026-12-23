@@ -1,0 +1,67 @@
+name: Bug report
+description: Report a reproducible problem in ShuoType.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For vulnerabilities, follow [SECURITY.md](https://github.com/livejiaquan/ShuoType/blob/main/SECURITY.md) and report privately.
+        **Do NOT paste API keys, access tokens, dictation history, or private screen contents.** Use synthetic examples and review all diagnostic text before posting.
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "e.g. macOS 15.6"
+    validations:
+      required: true
+  - type: dropdown
+    id: chip
+    attributes:
+      label: Mac chip
+      options:
+        - Apple Silicon
+        - Intel
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ShuoType version
+      description: Include the version and, for a development build, the commit if known.
+    validations:
+      required: true
+  - type: input
+    id: providers
+    attributes:
+      label: STT and LLM providers
+      description: Name the STT provider/model and LLM provider/model, or say local, disabled, or not applicable. Never include keys.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Text from the 回報問題 dialog
+      description: Open ShuoType's 回報問題 dialog and copy its diagnostic text here. Review and redact private data first. If the app cannot open, explain that here.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Use a minimal example with synthetic data.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: If attaching screenshots or logs, remove secrets, dictation history, and private content first.
+    validations:
+      required: true

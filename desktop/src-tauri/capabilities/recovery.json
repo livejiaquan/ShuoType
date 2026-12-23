@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "recovery",
+  "description": "Recovery text window",
+  "local": true,
+  "windows": [
+    "recovery"
+  ],
+  "platforms": [
+    "macOS"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-get-status",
+    "allow-get-pending-result",
+    "allow-get-recovery-notice",
+    "allow-get-audio-recovery",
+    "allow-discard-audio-recovery",
+    "allow-retry-audio-recovery",
+    "allow-get-stt-services",
+    "allow-copy-text",
+    "allow-dismiss-recovery",
+    "allow-open-recovery-settings"
+  ]
+}

@@ -1,0 +1,63 @@
+/* 歷史頁（2026-12-05 UI 收斂）。只放這一頁新增的規則；既有規則在 index.css 原地改。 */
+
+/* 警告條與其他區塊左右對齊（.config-warning 預設左右各留 16px） */
+.history-page .config-warning { margin-inline: 0; }
+.history-page .history-off { margin-bottom: 8px; }
+.history-off .text-button { flex-shrink: 0; white-space: nowrap; }
+
+/* 列：hover／展開的底色往外留內距，不貼齊文字左緣 */
+.history-page .history-summary { margin-inline: -10px; padding-inline: 10px; border-radius: 8px; }
+
+/* 操作鈕：⋯ 的位置固定，沒有錄音的列也留空位，複製鈕才會對齊 */
+.history-menu-slot { display: inline-block; width: 28px; height: 28px; flex-shrink: 0; }
+.history-page .history-failed-retry { min-height: 28px; padding: 3px 10px; font-size: var(--font-caption); }
+
+/* 展開區 */
+.history-page .history-details { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 0 12px; }
+.history-page .history-details > * { max-width: 100%; }
+.history-page .history-details > .history-raw { align-self: stretch; padding: 0; }
+.history-recovery { color: var(--muted); font-size: var(--font-caption); line-height: 1.6; }
+.history-raw .history-detail-heading { margin-bottom: 4px; letter-spacing: 0; }
+.history-raw-actions { display: inline-flex; align-items: center; gap: 6px; }
+.history-raw-actions .text-button[aria-pressed="true"] { color: var(--accent-text); }
+.history-page .history-raw p { color: var(--muted); }
+.history-details-toggle { font-size: var(--font-caption); }
+
+/* 詳細資料：一欄標籤一欄值（像「取得資訊」），不再擠成四格卡片 */
+.history-page .history-details .history-audit-grid {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px;
+  align-self: stretch; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface);
+}
+.history-page .history-details .history-audit-grid > div { display: contents; }
+.history-page .history-details .history-audit-grid dt { margin: 0; color: var(--faint); }
+.history-page .history-details .history-audit-grid dd { color: var(--muted); overflow-wrap: normal; word-break: normal; }
+.history-page .history-details .history-audit-grid .history-fallback dd { color: var(--amber-text); }
+.history-receipt-step { display: block; overflow-wrap: anywhere; }
+.history-timing { white-space: nowrap; }
+.history-details-empty { margin: 0; }
+
+/* 列下方的確認、進度與結果：同一個縮排、同一種底色 */
+.history-page .history-inline-confirm {
+  margin: 0 0 12px var(--history-indent); padding: 10px 12px; border-radius: 10px;
+  background: var(--surface); color: var(--text); font-size: var(--font-caption); line-height: 1.6;
+}
+.history-page .history-inline-confirm .service-actions { justify-content: flex-end; margin: 8px 0 0; }
+.history-page .history-inline-confirm strong { display: block; margin-bottom: 4px; }
+
+/* 記住正確用語：選了字才出現 */
+.history-page .history-entry > .word-correction { margin: -4px 0 12px var(--history-indent); padding: 0; }
+.word-correction-trigger { min-height: 28px; padding: 3px 10px; font-size: var(--font-caption); }
+.history-page .correction-form { padding: 10px 12px; border-radius: 10px; background: var(--surface); }
+.history-page .correction-fields { margin: 0 0 8px; }
+.history-page .correction-fields input { max-width: none; }
+.history-page .correction-form .service-actions { justify-content: flex-end; margin: 8px 0 0; }
+
+/* 列選單的刪除用紅字，同字典頁 ⋯ 的移除 */
+.history-row-menu .phase-b-menu button.danger { color: var(--red-text); }
+
+/* 清除歷史、刪除單筆共用的對話框 */
+.history-clear-dialog h2 { margin-bottom: 8px; }
+.history-clear-dialog p { margin: 0 0 20px; color: var(--muted); }
+.history-clear-dialog .service-actions { justify-content: flex-end; margin: 0; }
+
+html[data-large-text="true"] .history-page .history-details .history-audit-grid { grid-template-columns: minmax(0, 1fr); }

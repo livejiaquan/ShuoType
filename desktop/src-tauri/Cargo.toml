@@ -1,0 +1,94 @@
+[package]
+name = "shuotype"
+version = "0.1.0"
+description = "ShuoType — local-first voice input with context-aware polishing"
+authors = ["ShuoType contributors"]
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/livejiaquan/ShuoType"
+
+[lib]
+name = "shuotype_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[profile.release]
+# 公開 bundle 不帶本機符號表；release workflow 另以 remap-path-prefix 清除編譯路徑。
+strip = "symbols"
+
+[features]
+# 正式版不開 Web Inspector；除錯正式版白屏時才以
+# `npm run tauri build -- --features devtools` 編入（debug build 一律可用）。
+devtools = ["tauri/devtools"]
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api"] }
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "=2.5.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+anyhow = "1"
+thiserror = "2"
+crossbeam-channel = "0.5"
+chrono = "0.4"
+ctrlc = { version = "3", features = ["termination"] }
+ferrous-opencc = "0.4"
+dirs = "6"
+cpal = "0.16"
+rubato = "0.16.2"
+handy-keys = "0.2.4"
+# 只用 set_text；預設的 image-data 會多拉 image／tiff 等十幾個 crate。
+arboard = { version = "3", default-features = false }
+enigo = "0.6.1"
+ureq = { version = "2", features = ["json"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "multipart", "rustls"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "macros"] }
+sha2 = "0.10"
+hex = "0.4"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+libc = "0.2"
+opus = "0.4"
+ogg = "0.9"
+
+[dev-dependencies]
+hound = "3.5"
+
+# handy-keys 0.2.4 修正版（vendor/handy-keys，MIT，LICENSE 原樣保留）：fn 的按下／放開
+# 改由當下的 CGEventFlags 判斷。原版以「上次狀態取反」推算，漏收一次 fn 放開後之後每次
+# 按下都被當成放開，fn 熱鍵就此失效。只改 src/platform/macos/listener.rs；升級版本前
+# 先確認上游是否已修，修了就移除這段與 vendor 目錄。
+[patch.crates-io]
+handy-keys = { path = "vendor/handy-keys" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3.7"
+# Whisper 家族走 transcribe-cpp（GGUF/ggml，Metal）；ONNX 家族（M2：SenseVoice 等）再加 transcribe-rs
+transcribe-cpp = { version = "0.1.1", default-features = false, features = ["metal"] }
+# 內建 LLM 潤飾（llm.rs）：llama.cpp in-process，Metal。
+# 精確鎖定：caret 曾把 0.1.122 偷升到 0.1.150（vendored llama.cpp 的
+# cpp-httplib 需要 OpenSSL 標頭，CI runner 沒有就炸）——版本升級必須是
+# 顯式決定＋CI 驗證，不能由 cargo update 順手帶走。0.1.122 已與現行
+# 依賴圖不相容，本專案實測基準為 0.1.150。
+llama-cpp-2 = { version = "=0.1.150", features = ["metal"] }
+macos-accessibility-client = "0.0.1"
+# AX 上下文擷取（context.rs）：CF 型別＋NSWorkspace 前景 app（版本對齊 tauri 依賴樹）
+core-foundation = "0.10"
+# Already locked via handy-keys; passive typing observer.
+core-graphics = "=0.25.0"
+objc2 = "0.6"
+objc2-core-audio = "=0.3.2"
+block2 = "0.6"
+objc2-app-kit = { version = "0.3", features = [
+    "NSApplication",
+    "NSPasteboard",
+    "NSPasteboardItem",
+    "NSRunningApplication",
+    "NSWorkspace",
+    "NSSound",
+] }
+objc2-foundation = "0.3"

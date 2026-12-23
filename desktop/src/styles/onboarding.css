@@ -1,0 +1,41 @@
+/* 首次設定、辨識服務清單、加入雲端服務面板（onboarding 區）新增的規則。 */
+
+/* 窄版步驟條：視窗窄或文字放大時，五格步驟條換成一行「第 N / 5 步」。 */
+.onboarding-step-compact { display: none; margin: 14px 0 16px; color: var(--muted); font-size: var(--font-control); }
+@media (max-width: 860px) { .onboarding-step-compact { display: block; } }
+html[data-large-text="true"] .onboarding-step-compact { display: block; }
+html[data-large-text="true"] .setup-navigation { padding: 8px 0; gap: 8px; }
+
+/* 第 3 步：麥克風列與音量條 */
+.setup-mic-row { margin-top: 16px; }
+.setup-mic-row .row { margin: 0; padding: 0; min-height: 0; }
+.mic-setup-controls .level-track { flex: 1 1 200px; }
+.setup-mic-timeout { margin-top: 12px; }
+
+/* 第 4 步：「按了沒反應？」預設收起 */
+.setup-trouble { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.setup-trouble > summary { cursor: pointer; color: var(--label); font-size: var(--font-control); width: fit-content; }
+.setup-trouble > summary:hover { color: var(--text); }
+.setup-trouble[open] > summary { margin-bottom: 8px; }
+.setup-trouble > p { margin: 8px 0 0; }
+.first-dictation .setup-trouble .setup-note-row { margin-top: 10px; }
+
+/* 第 1 步：本機模型 */
+.local-model-name { margin: 0; font-size: var(--font-control); font-weight: 600; }
+.local-model-size { color: var(--muted); font-weight: 400; }
+
+/* 服務列：開關樣式（設定視窗外也一樣）、副標狀態、模型下拉 */
+.svc .local-only-control input[role="switch"] { appearance: none; width: 30px; height: 18px; margin: 0; border-radius: 12px; background: #686767; position: relative; flex: 0 0 30px; cursor: pointer; transition: background .15s; }
+.svc .local-only-control input[role="switch"]:checked { background: var(--accent); }
+.svc .local-only-control input[role="switch"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transition: transform .15s; }
+.svc .local-only-control input[role="switch"]:checked::after { transform: translateX(12px); }
+.svc .local-only-control input[role="switch"]:disabled { opacity: .4; cursor: default; }
+.svc .local-only-control input[role="switch"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.svc-state.warn { color: var(--amber-text); }
+.svc-model-select { min-width: 0; max-width: 260px; }
+@media (prefers-reduced-motion: reduce) {
+  .svc .local-only-control input[role="switch"], .svc .local-only-control input[role="switch"]::after { transition: none; }
+}
+
+/* 加入雲端服務面板：尚未實測的小徽章 */
+.pg-badge { margin-left: 8px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); font-size: .714286rem; font-weight: 400; line-height: 1.6; vertical-align: 2px; }

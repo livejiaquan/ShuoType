@@ -1,0 +1,22 @@
+/* 首頁（Home.tsx）專用的規則。 */
+
+/* 「貼上上一筆」「換回原文」：跟上面的快捷鍵一樣用鍵帽，動作名靠左、鍵帽靠右。 */
+.shortcut-card .shortcut-extra { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.shortcut-card .shortcut-extra > span:first-child { min-width: 0; }
+.shortcut-card .shortcut-extra .hotkey-keys { flex-shrink: 0; gap: 4px; }
+
+/* 還沒有任何聽寫紀錄時，取代整片 0 的一句話。 */
+.home-empty { margin: 0; padding: 18px 20px; background: var(--surface); border-radius: var(--card-radius); color: var(--muted); line-height: 1.6; }
+
+/* 打字速度彈窗底部的「完成」。 */
+.typing-speed-popover .popover-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: var(--muted); }
+.typing-speed-popover .popover-actions .btn-primary { min-height: 30px; padding: 4px 14px; }
+
+/* 單欄版面（文字 150% 以上，或視窗太窄）右欄會排到統計下面。還不能聽寫時把它提到最上面，
+   首頁唯一的「還不能聽寫」提示才不會落在畫面外。 */
+html[data-large-text="true"] .home-page > .setup-prompt { order: -2; }
+html[data-large-text="true"] .home-page > .dashboard-rail:has(.dictation-blocked) { order: -1; }
+@media (max-width: 987px) {
+  .home-page > .setup-prompt { order: -2; }
+  .home-page > .dashboard-rail:has(.dictation-blocked) { order: -1; }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 沒有這個 key，從 Finder 啟動的 app 拿麥克風會被 TCC 靜默拒絕（不跳授權窗） -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>ShuoType 需要麥克風把你的語音轉成文字。選擇雲端辨識並同意後，音訊會送至該服務；麥克風測試僅在本機進行。</string>
+</dict>
+</plist>
