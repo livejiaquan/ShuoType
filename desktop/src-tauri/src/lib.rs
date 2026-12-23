@@ -44,6 +44,7 @@ pub mod textproc;
 pub mod typing_hint;
 pub mod typing_hint_keys;
 mod typing_hint_monitor;
+pub mod update_install;
 pub mod updates;
 
 use crate::sync_util::LockRecover;
@@ -3766,41 +3767,62 @@ struct UpdateView {
     newer: bool,
     skipped: bool,
     enabled: bool,
+    /// 這個版本能不能在 App 內直接更新（只有發布流程編出的版本可以）。
+    can_install: bool,
     error: Option<String>,
 }
 
 /// 有新版通知。force=false（啟動與定時）在關閉檢查時不連網、24 小時內沿用上次結果；
 /// force=true 是使用者在關於頁按「檢查更新」。
 #[tauri::command]
-async fn check_for_update(force: bool) -> Result<UpdateView, String> {
-    off_main(move || {
+async fn check_for_update(app: tauri::AppHandle, force: bool) -> Result<UpdateView, String> {
+    let can_install = update_install::configured(app.config());
+    let loaded = off_main(move || {
         let settings = settings::Settings::load();
         let enabled = settings.update_check_enabled();
-        let mut view = UpdateView {
+        let view = UpdateView {
             current: updates::CURRENT,
             latest: None,
             newer: false,
             skipped: false,
             enabled,
+            can_install,
             error: None,
         };
-        if !force && !enabled {
-            return view;
-        }
-        match updates::latest(force) {
-            Ok(Some(release)) => {
-                view.newer = updates::is_newer(updates::CURRENT, &release.version);
-                view.skipped = view.newer
-                    && settings.update_skipped_version().as_deref()
-                        == Some(release.version.as_str());
-                view.latest = Some(release.version);
-            }
-            Ok(None) => {}
-            Err(error) => view.error = Some(error.to_string()),
-        }
-        view
+        (view, settings.update_skipped_version())
     })
-    .await
+    .await;
+    let (mut view, skipped_version) = loaded?;
+    if !force && !view.enabled {
+        return Ok(view);
+    }
+    let latest = match off_main(move || updates::cached(force)).await? {
+        Some(latest) => Ok(latest),
+        None => {
+            // 能在 App 內更新的版本讀 latest.json，其餘查 GitHub API。
+            let fetched = if can_install {
+                update_install::feed_latest(&app).await
+            } else {
+                off_main(|| updates::fetch_latest(updates::REPO)).await?
+            };
+            if let Ok(latest) = &fetched {
+                let latest = latest.clone();
+                off_main(move || updates::remember(&latest)).await?;
+            }
+            fetched
+        }
+    };
+    match latest {
+        Ok(Some(release)) => {
+            view.newer = updates::is_newer(updates::CURRENT, &release.version);
+            view.skipped =
+                view.newer && skipped_version.as_deref() == Some(release.version.as_str());
+            view.latest = Some(release.version);
+        }
+        Ok(None) => {}
+        Err(error) => view.error = Some(error.to_string()),
+    }
+    Ok(view)
 }
 
 #[tauri::command]
@@ -3811,6 +3833,35 @@ fn set_update_check_enabled(enabled: bool) -> Result<(), String> {
 #[tauri::command]
 fn skip_update_version(version: String) -> Result<(), String> {
     save_key("update_skipped_version", version.into())
+}
+
+/// 使用者按下「更新」：下載新版、驗證更新簽章、替換 App，再重新啟動。
+/// 進度經 `update-install` 事件送到前端；聽寫或模型下載進行中不開始。
+#[tauri::command]
+async fn install_update(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), update_install::InstallError> {
+    let core = state.core.clone();
+    let idle_core = core.clone();
+    let downloads = [state.downloading.clone(), state.llm_downloading.clone()];
+    update_install::run(
+        app,
+        move || {
+            if core.sm.lock_or_recover().state() != State::Idle {
+                Some("聽寫進行中，結束後再更新。")
+            } else if downloads
+                .iter()
+                .any(|slot| slot.lock_or_recover().is_some())
+            {
+                Some("模型下載中，完成或取消後再更新。")
+            } else {
+                None
+            }
+        },
+        move || idle_core.sm.lock_or_recover().state() == State::Idle,
+    )
+    .await
 }
 
 /// 只打開這個 repo 的 Releases 頁（網址來自 GitHub 回應並經白名單檢查，前端不能指定）。
@@ -5561,6 +5612,7 @@ pub fn run() {
             set_typing_hint_enabled,
             check_for_update,
             set_update_check_enabled,
+            install_update,
             skip_update_version,
             open_release_page,
             open_project_page,
@@ -5572,6 +5624,11 @@ pub fn run() {
             retry_hotkey
         ])
         .setup(|app| {
+            // App 內更新只在發布流程編出的版本啟用（設定裡有 plugins.updater 才掛上）。
+            if update_install::configured(app.config()) {
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
             #[cfg(target_os = "macos")]
             if let Err(_error) = macos_quit::install(app.handle().clone()) {
                 tracing::warn!("standard Quit handler unavailable: [details omitted]");

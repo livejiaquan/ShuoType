@@ -1,0 +1,16 @@
+{
+  "bundle": {
+    "createUpdaterArtifacts": true,
+    "macOS": {
+      "signingIdentity": "F2EB4ADE365CC93DB209575DB834B89F602A21A9"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEYwQzEzNzIyRjYwOUM1NUYKUldSZnhRbjJJamZCOEplcXplYkRHbTBGZE54czIvVE9rYTNTRW9WMFFIUVBqOVdyMFVYNE1EWFMK",
+      "endpoints": [
+        "https://github.com/livejiaquan/ShuoType/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

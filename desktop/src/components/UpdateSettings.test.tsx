@@ -1,9 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 import UpdateSettings from "./UpdateSettings";
-afterEach(() => { cleanup(); invoke.mockReset(); });
+import { resetInstall } from "../updateInstall";
+afterEach(() => { cleanup(); invoke.mockReset(); act(() => resetInstall()); });
 const view = (patch: Record<string, unknown> = {}) => ({ current: "0.1.0", latest: "0.1.0", newer: false, skipped: false, enabled: true, error: null, ...patch });
 
 it("checks on demand and says when it is already the latest version", async () => {
@@ -36,4 +38,19 @@ it("puts name and version in the header and keeps the tagline when a newer versi
   expect(screen.getByText("v0.1.0")).toBeTruthy();
   expect(await screen.findByText("有新版 v0.2.0 可下載。")).toBeTruthy();
   expect(screen.getByText("使用者可掌控資料去向的 macOS 聽寫工具。")).toBeTruthy();
+});
+it("updates inside the app when this build supports it, and points to the download page if that fails", async () => {
+  invoke.mockImplementation(async (command) => {
+    if (command === "check_for_update") return view({ latest: "0.2.0", newer: true, can_install: true });
+    if (command === "install_update") throw { code: "signature", message: "下載的檔案沒有通過簽章驗證，已經捨棄，App 沒有變動。請到下載頁手動下載。" };
+    return null;
+  });
+  render(<UpdateSettings version="0.1.0" />);
+  expect(await screen.findByText("有新版 v0.2.0。")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "下載新版" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "更新並重新啟動" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("App 沒有變動");
+  expect(invoke).toHaveBeenCalledWith("install_update");
+  fireEvent.click(screen.getByRole("button", { name: "到下載頁" }));
+  expect(invoke).toHaveBeenCalledWith("open_release_page");
 });

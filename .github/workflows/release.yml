@@ -1,13 +1,20 @@
 name: release
 
-# 推送 `v<版本>` tag 時，在 Apple Silicon runner 上編出 ad-hoc 簽章（未經 Apple 公證）的
-# ShuoType.app，包成 dmg、附 SHA256，建立「草稿＋預覽版」GitHub Release。
-# 不需要任何 Apple secrets；草稿要維護者在 GitHub 上檢查後手動發布。
+# 推送 `v<版本>` tag 時，在 Apple Silicon runner 上編出 ShuoType.app，用固定的自簽憑證
+# 「ShuoType Code Signing」簽章（未經 Apple 公證），產生 dmg、SHA256，以及 App 內更新用的
+# 更新檔與 latest.json，建立「草稿＋預覽版」GitHub Release。
+# 草稿要維護者檢查後手動發布；取消勾選 pre-release 之後，已安裝的使用者才會收到更新。
+# 完整步驟見 docs/RELEASE.md。
+#
+# 手動執行（workflow_dispatch）是試跑：照樣編譯、簽章、驗證，檔案只留在這次執行的
+# artifact，不建立 Release。第一次設定金鑰後、或改過這支流程後先試跑一次。
+#
 # 需要 Developer ID 簽章與公證的流程另見 release-notarized.yml（選用、手動觸發）。
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,6 +26,7 @@ concurrency:
 jobs:
   # 建置只拿唯讀權限：npm ci 的 install script、cargo 的 build.rs 與 cmake 都在這個 job 跑，
   # 任何一個相依套件出事都不該拿到能寫入 repo 或 Release 的 token。
+  # 簽章用的金鑰也不給編譯步驟：先編譯（沒有任何金鑰），再匯入憑證、打包簽章。
   build-arm64:
     # 釘住映像版本（不用 macos-latest），發版用的工具鏈不會無聲換掉；與 ci.yml 目前跑的映像同一版。
     # GitHub 停用某版映像時這裡要跟著換（macos-14 已於 2026-11-02 下架）。
@@ -28,16 +36,19 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       dmg: ${{ steps.package.outputs.dmg }}
+      archive: ${{ steps.package.outputs.archive }}
     env:
       # 與 ci.yml 一致：ShuoType 不用 llama.cpp 的 HTTPS 下載，確定性編無 SSL 的 cpp-httplib。
       CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: "TRUE"
+      # 發布版才合併的設定：固定的簽章憑證、更新公鑰與更新資訊網址。
+      RELEASE_CONFIG: src-tauri/tauri.release.conf.json
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           # 不把 GITHUB_TOKEN 留在 .git/config，後面的建置步驟讀不到。
           persist-credentials: false
 
-      - name: Require tag to equal the app version
+      - name: Require matching versions (and a matching tag when releasing)
         id: version
         run: |
           TAURI_VERSION="$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")"
@@ -51,11 +62,27 @@ jobs:
             echo "tauri.conf.json ($TAURI_VERSION) != Cargo.toml ($CARGO_VERSION)" >&2
             exit 1
           }
-          test "$GITHUB_REF_NAME" = "v$TAURI_VERSION" || {
-            echo "Tag $GITHUB_REF_NAME does not match version v$TAURI_VERSION" >&2
-            exit 1
-          }
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            test "$GITHUB_REF_NAME" = "v$TAURI_VERSION" || {
+              echo "Tag $GITHUB_REF_NAME does not match version v$TAURI_VERSION" >&2
+              exit 1
+            }
+          fi
           echo "version=$TAURI_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Require release settings
+        run: node desktop/scripts/updater-manifest.mjs --config "desktop/$RELEASE_CONFIG" --check config
+
+      - name: Require signing secrets
+        env:
+          CODESIGN_CERTIFICATE: ${{ secrets.CODESIGN_CERTIFICATE }}
+          CODESIGN_CERTIFICATE_PASSWORD: ${{ secrets.CODESIGN_CERTIFICATE_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          for name in CODESIGN_CERTIFICATE CODESIGN_CERTIFICATE_PASSWORD TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD; do
+            test -n "${!name}" || { echo "Missing secret: $name (see docs/RELEASE.md)" >&2; exit 1; }
+          done
 
       - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable, 2026-06-30
         with:
@@ -75,14 +102,57 @@ jobs:
         working-directory: desktop
         run: npm ci
 
-      - name: Build ad-hoc signed app
+      # 這一步沒有任何金鑰：相依套件的建置腳本都在這裡執行。
+      - name: Compile (no signing keys)
         working-directory: desktop
-        env:
-          # "-" = ad-hoc 簽章：不需要 Apple 帳號；麥克風 entitlement 仍會簽進去。
-          APPLE_SIGNING_IDENTITY: "-"
         run: |
           export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/workspace --remap-path-prefix=$HOME/.cargo=/cargo"
-          npm run tauri build -- --target aarch64-apple-darwin --bundles app
+          npm run tauri build -- --target aarch64-apple-darwin --no-bundle --config "$RELEASE_CONFIG"
+
+      - name: Import the release signing certificate
+        env:
+          CODESIGN_CERTIFICATE: ${{ secrets.CODESIGN_CERTIFICATE }}
+          CODESIGN_CERTIFICATE_PASSWORD: ${{ secrets.CODESIGN_CERTIFICATE_PASSWORD }}
+        run: |
+          IDENTITY="$(node -p "require('./desktop/$RELEASE_CONFIG').bundle.macOS.signingIdentity")"
+          KEYCHAIN_PATH="$RUNNER_TEMP/shuotype-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          CERTIFICATE_PATH="$RUNNER_TEMP/codesign.p12"
+          printf '%s' "$CODESIGN_CERTIFICATE" | base64 --decode > "$CERTIFICATE_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          EXISTING_KEYCHAINS="$(security list-keychains -d user | tr -d '"')"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $EXISTING_KEYCHAINS
+          security import "$CERTIFICATE_PATH" \
+            -k "$KEYCHAIN_PATH" \
+            -f pkcs12 \
+            -P "$CODESIGN_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign
+          rm -f "$CERTIFICATE_PATH"
+          security set-key-partition-list \
+            -S apple-tool:,apple:,codesign: \
+            -s \
+            -k "$KEYCHAIN_PASSWORD" \
+            "$KEYCHAIN_PATH" > /dev/null
+          # 自簽憑證：只在這台 runner 上信任它簽程式碼。每一版都用同一張，
+          # macOS 認 App 的條件（designated requirement）才不會變。
+          security find-certificate -c "ShuoType Code Signing" -p "$KEYCHAIN_PATH" > "$RUNNER_TEMP/codesign.pem"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign \
+            -k /Library/Keychains/System.keychain "$RUNNER_TEMP/codesign.pem"
+          # 匯入的必須就是發布設定裡釘住的那一張；換了憑證，使用者更新後要重新授權。
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH" | grep -qiF "$IDENTITY" || {
+            echo "The imported certificate is not the one pinned in $RELEASE_CONFIG (bundle.macOS.signingIdentity)" >&2
+            exit 1
+          }
+
+      # 只有這一步拿得到更新簽章金鑰；這裡只打包、簽章，不再編譯或執行相依套件的腳本。
+      - name: Bundle and sign
+        working-directory: desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri bundle -- --target aarch64-apple-darwin --bundles app --config "$RELEASE_CONFIG"
 
       - name: Verify app bundle
         id: verify
@@ -119,9 +189,21 @@ jobs:
           fi
           codesign --verify --deep --strict --verbose=2 "$APP"
           bash desktop/scripts/verify-microphone-entitlement.sh "$APP"
+          # 簽章身分必須是釘住的那張憑證，主程式與膠囊都要開 hardened runtime。
+          IDENTITY="$(node -p "require('./desktop/$RELEASE_CONFIG').bundle.macOS.signingIdentity")"
+          for binary in "$APP" "$SIDECAR"; do
+            codesign -d -r- "$binary" 2>&1 | grep -qiF "certificate leaf = H\"$IDENTITY\"" || {
+              echo "$binary is not signed with the pinned release certificate" >&2
+              exit 1
+            }
+            codesign -dvv "$binary" 2>&1 | grep -Eq 'flags=.*runtime' || {
+              echo "$binary is missing the hardened runtime" >&2
+              exit 1
+            }
+          done
           echo "app=$APP" >> "$GITHUB_OUTPUT"
 
-      - name: Package dmg and SHA256
+      - name: Package dmg, SHA256 and the in-app update files
         id: package
         env:
           APP: ${{ steps.verify.outputs.app }}
@@ -130,7 +212,26 @@ jobs:
           OUT="$RUNNER_TEMP/release"
           STAGE="$RUNNER_TEMP/dmg-stage"
           DMG_NAME="ShuoType_${VERSION}_aarch64.dmg"
+          ARCHIVE_NAME="ShuoType_${VERSION}_aarch64.app.tar.gz"
+          BUNDLE_DIR="$(dirname "$APP")"
           mkdir -p "$OUT" "$STAGE"
+          # App 內更新下載的壓縮檔：解開後必須是同一個簽好的 App，簽章要對得上 App 內建的更新公鑰。
+          cp "$BUNDLE_DIR/ShuoType.app.tar.gz" "$OUT/$ARCHIVE_NAME"
+          CHECK="$RUNNER_TEMP/update-archive-check"
+          mkdir -p "$CHECK"
+          tar -xzf "$OUT/$ARCHIVE_NAME" -C "$CHECK"
+          codesign --verify --deep --strict "$CHECK/ShuoType.app"
+          test "$(plutil -extract CFBundleShortVersionString raw "$CHECK/ShuoType.app/Contents/Info.plist")" = "$VERSION"
+          test "$(codesign -d -r- "$CHECK/ShuoType.app" 2>&1 | grep designated)" = "$(codesign -d -r- "$APP" 2>&1 | grep designated)"
+          node desktop/scripts/updater-manifest.mjs \
+            --config "desktop/$RELEASE_CONFIG" \
+            --archive "$OUT/$ARCHIVE_NAME" \
+            --signature "$BUNDLE_DIR/ShuoType.app.tar.gz.sig" \
+            --repo "$GITHUB_REPOSITORY" \
+            --version "$VERSION" \
+            --asset "$ARCHIVE_NAME" \
+            --out "$OUT/latest.json"
+          cat "$OUT/latest.json"
           ditto "$APP" "$STAGE/ShuoType.app"
           ln -s /Applications "$STAGE/Applications"
           hdiutil create -volname "ShuoType" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$OUT/$DMG_NAME"
@@ -139,19 +240,33 @@ jobs:
           cat "$OUT/$DMG_NAME.sha256"
           echo "dir=$OUT" >> "$GITHUB_OUTPUT"
           echo "dmg=$DMG_NAME" >> "$GITHUB_OUTPUT"
+          echo "archive=$ARCHIVE_NAME" >> "$GITHUB_OUTPUT"
 
-      - name: Upload dmg for the publish job
+      - name: Upload release files (kept as the run artifact on a dry run)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-dmg
           path: |
             ${{ steps.package.outputs.dir }}/${{ steps.package.outputs.dmg }}
             ${{ steps.package.outputs.dir }}/${{ steps.package.outputs.dmg }}.sha256
+            ${{ steps.package.outputs.dir }}/${{ steps.package.outputs.archive }}
+            ${{ steps.package.outputs.dir }}/latest.json
           if-no-files-found: error
           retention-days: 7
 
-  # 只有這個 job 有寫入權限：不 checkout、不裝任何相依套件，只把上一個 job 驗證過的 dmg 建成草稿 Release。
+      - name: Remove the temporary signing keychain
+        if: always()
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/shuotype-signing.keychain-db"
+          if test -f "$KEYCHAIN_PATH"; then
+            security delete-keychain "$KEYCHAIN_PATH"
+          fi
+          rm -f "$RUNNER_TEMP/codesign.p12" "$RUNNER_TEMP/codesign.pem"
+
+  # 只有這個 job 有寫入權限：不 checkout、不裝任何相依套件，只把上一個 job 驗證過的檔案建成草稿 Release。
+  # 手動試跑（workflow_dispatch）不會走到這裡。
   publish:
+    if: github.event_name == 'push'
     needs: build-arm64
     runs-on: ubuntu-latest
     permissions:
@@ -167,14 +282,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OUT: ${{ runner.temp }}/release
           DMG: ${{ needs.build-arm64.outputs.dmg }}
+          ARCHIVE: ${{ needs.build-arm64.outputs.archive }}
           VERSION: ${{ needs.build-arm64.outputs.version }}
         run: |
           (cd "$OUT" && sha256sum -c "$DMG.sha256")
+          test -s "$OUT/$ARCHIVE"
+          test -s "$OUT/latest.json"
           NOTES="$RUNNER_TEMP/notes.md"
           {
-            echo "Apple Silicon（M 系列）專用。這個 App 沒有經過 Apple 公證（ad-hoc 簽章），第一次打開請照 README「下載與第一次打開」的步驟。"
+            echo "Apple Silicon（M 系列）專用。下載 \`$DMG\` 安裝；已經安裝的人可以在 App 內直接更新。這個 App 沒有經過 Apple 公證，第一次打開請照 README「安裝」的步驟。"
             echo
-            echo "Apple Silicon only. This build is ad-hoc signed and not notarized by Apple; see \"Install\" in the English section of the README (https://github.com/$GITHUB_REPOSITORY#english)."
+            echo "Apple Silicon only. Download \`$DMG\` to install; existing installs can update from inside the app. This build is not notarized by Apple; see \"Install\" in the [English README](https://github.com/$GITHUB_REPOSITORY/blob/main/README.en.md#install)."
+            echo
+            echo "\`$ARCHIVE\` 與 \`latest.json\` 是 App 內更新用的檔案，不需要手動下載。"
             echo
             echo "SHA256:"
             echo
@@ -183,7 +303,7 @@ jobs:
             echo '```'
           } > "$NOTES"
           gh release create "$GITHUB_REF_NAME" \
-            "$OUT/$DMG" "$OUT/$DMG.sha256" \
+            "$OUT/$DMG" "$OUT/$DMG.sha256" "$OUT/$ARCHIVE" "$OUT/latest.json" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --draft \

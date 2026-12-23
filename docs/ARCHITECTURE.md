@@ -366,8 +366,9 @@ Rust 送 `card-clear <id>`；開始新錄音時 `start_recording_armed` 清空 `
   且**系統設定裡的舊條目看起來仍勾選、重新勾選也救不回**（TCC 綁的是舊簽章）。
   app 內建補救：啟動時跳系統授權提示＋首頁 banner（含「重設授權」按鈕，
   走 `tccutil reset Accessibility <bundle id>` 清舊條目再重新觸發詢問）＋
-  每 2s 輪詢授權後自動啟用。公開下載版是 ad-hoc 簽章，每一版的 cdhash 也不同，
-  所以使用者每次更新後同樣要重新授權（README 已寫明）；取得 Developer ID 後才會消失。
+  每 2s 輪詢授權後自動啟用。公開下載版每一版都用同一張自簽憑證簽章，
+  TCC 認的條件（bundle id＋憑證）不變，更新後不用重新授權；鑰匙圈在沒有 Team ID 時
+  只能認每一版的 cdhash，所以更新後會再問一次密碼，取得 Developer ID 後才會消失。
 - production WebView 使用明確 CSP，capability 只開 event listen/unlisten 與
   window dragging；遠端 provider 的 HTTP 全由 Rust 執行，不放寬 WebView 網路來源。
 - 熱鍵可設定（config `hotkey`，handy-keys 字串格式），換鍵走 `Ctl::SetBindings`

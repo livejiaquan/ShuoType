@@ -371,4 +371,4 @@ flowchart TD
 - 回報問題：預覽後複製，再按「打開 GitHub 回報頁」到新 issue 頁貼上（需要 GitHub 帳號，不自動上傳）；Email 通路未做
 - Qwen3-ASR 僅供離線評測；CLEAN／ORGANIZE／CORRECT／NATURAL 及 Ollama／LM Studio／內建整理模型／Codex 皆為後端保留、介面無選擇入口
 - 打字提醒的原生監聽、輸入法切換、膠囊與退出回收，以及 UID 音訊還原等跨裝置行為仍需實機驗收；程式與自動化測試不代表真人驗收完成
-- 未經 Apple 公證（下載版為 ad-hoc 簽章的 Apple Silicon dmg，更新後要重新授權輔助使用）；有新版時首頁提示並開 GitHub Releases 下載頁，尚未自動下載安裝
+- 未經 Apple 公證（下載版為固定自簽憑證簽章的 Apple Silicon dmg，第一次開啟要手動放行）；有新版時首頁提示，下載版按下「更新並重新啟動」後下載、驗證簽章並安裝，自行建置的版本改開 GitHub Releases 下載頁

@@ -1,4 +1,6 @@
 //! 有新版通知：只向 GitHub 查詢最新正式版的版本號，不傳送任何使用資料，也不自動下載。
+//! 能在 App 內更新的版本改讀同一版 Release 的 latest.json（見 `update_install.rs`），
+//! 這樣提示的版本就是按下更新會裝到的版本；其餘版本查 GitHub API。
 //! 自動檢查每 24 小時最多一次（上次檢查時間與結果存在 `~/.shuotype/update-check.json`，
 //! 重開 App 不會重查）；使用者可關閉（設定 `update_check_enabled`）或略過某一版。
 use std::path::{Path, PathBuf};
@@ -14,6 +16,11 @@ pub const REPO: &str = "livejiaquan/ShuoType";
 /// 專案首頁，與更新檢查共用同一個 repo。
 pub fn project_url() -> String {
     format!("https://github.com/{REPO}")
+}
+
+/// 某一版的 Release 頁。
+pub fn release_page(version: &str) -> String {
+    format!("https://github.com/{REPO}/releases/tag/v{version}")
 }
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const AUTO_INTERVAL_SECS: u64 = 24 * 60 * 60;
@@ -83,7 +90,7 @@ pub fn release_page_allowed(repo: &str, url: &str) -> bool {
 }
 
 /// `v1.2.3`／`1.2.3-beta.1` → (主, 次, 修訂, 是否預覽版)。無法解析回 None。
-fn parse_version(text: &str) -> Option<(u64, u64, u64, bool)> {
+pub(crate) fn parse_version(text: &str) -> Option<(u64, u64, u64, bool)> {
     let text = text.trim().trim_start_matches(['v', 'V']);
     let (core, pre) = match text.split_once(['-', '+']) {
         Some((core, rest)) => (
@@ -159,14 +166,14 @@ pub fn fetch_latest(repo: &str) -> Result<Option<Release>> {
     }
 }
 
-/// force：使用者按「檢查更新」。否則 24 小時內沿用上次結果。
-pub fn latest(force: bool) -> Result<Option<Release>> {
-    if let Some(latest) =
-        with_cache(|cache| (!force && cache.fresh(now_unix())).then(|| cache.latest.clone()))
-    {
-        return Ok(latest);
-    }
-    let latest = fetch_latest(REPO)?;
+/// 24 小時內查過就回上次的結果；回 None 表示該連網查了。
+/// force：使用者按「檢查更新」，一律重新查。
+pub fn cached(force: bool) -> Option<Option<Release>> {
+    with_cache(|cache| (!force && cache.fresh(now_unix())).then(|| cache.latest.clone()))
+}
+
+/// 記下這次查到的結果與時間。
+pub fn remember(latest: &Option<Release>) {
     with_cache(|cache| {
         *cache = Cache {
             checked_at: Some(now_unix()),
@@ -176,7 +183,6 @@ pub fn latest(force: bool) -> Result<Option<Release>> {
             tracing::warn!("update check result could not be saved");
         }
     });
-    Ok(latest)
 }
 
 /// 目前快取中的版本頁（給「下載」按鈕用）。
@@ -227,6 +233,8 @@ mod tests {
     #[test]
     fn project_url_is_this_repo_on_github() {
         assert_eq!(project_url(), "https://github.com/livejiaquan/ShuoType");
+        // 自己組出來的 Release 頁要通過「只開本 repo」的檢查。
+        assert!(release_page_allowed(REPO, &release_page("0.2.0")));
     }
 
     #[test]

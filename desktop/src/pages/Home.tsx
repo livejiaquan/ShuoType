@@ -14,6 +14,7 @@ import DataRouteSummary from "../components/DataRouteSummary";
 import { compactCharacters, durationParts, savedMinutes, typingSpeed, type UsageStats } from "../usageStats";
 import type { SttServicesView } from "../components/SttServices";
 import { checkForUpdate, UPDATE_CHANGED, type UpdateView } from "../updateCheck";
+import UpdateBanner from "../components/UpdateBanner";
 import { dictationReadiness } from "../speechRoute";
 import { dayText } from "../dayText";
 import "../styles/home.css";
@@ -108,10 +109,7 @@ export default function Home({ status, gotoSetup, gotoSettings, gotoSpeechSettin
         <span>辨識失敗時會自動改用下一個服務。排在後面的 <b>{failoverNext}</b> 會在前一家失敗時收到你的音訊。</span>
         <span className="acts"><button className="ghost" onClick={gotoSpeechSettings}>查看順序</button><button className="btn-primary" onClick={ackFailover}>知道了</button></span>
       </div>
-      : update?.newer && !update.skipped && update.latest ? <div className="setup-prompt" role="status">
-        <span><b>ShuoType {update.latest}</b> 已推出（目前 {update.current}）。</span>
-        <span className="acts"><button className="ghost" onClick={skipUpdate}>略過這版</button><button className="btn-primary" onClick={() => void invoke("open_release_page").catch(() => {})}>下載</button></span>
-      </div> : null}
+      : update?.newer && !update.skipped && update.latest ? <UpdateBanner update={update} onSkip={skipUpdate} /> : null}
     <div className="home-stage">
       <header className="page-heading dashboard-heading"><h1>說話，讓想法成形。</h1></header>
       <section className="dashboard-primary" aria-labelledby="insights-title">

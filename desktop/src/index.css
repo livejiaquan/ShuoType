@@ -1169,6 +1169,8 @@ body, .app-main { background: var(--bg); }
 .setup-prompt .ghost { background: none; border: 0; color: var(--accent-text); padding: 6px 8px; border-radius: 8px; }
 .setup-prompt .ghost:hover { background: var(--hover); }
 .setup-prompt .acts .btn-primary { min-height: 30px; padding: 5px 14px; }
+/* 沒有按鈕的進行中狀態：高度和有按鈕時相同（按鈕高度＋上下內距），切換時下方內容不會跳。 */
+.setup-prompt.is-busy { box-sizing: border-box; min-height: calc(var(--control-height) + 16px); }
 .home-stage { position: relative; isolation: isolate; min-width: 0; margin-left: calc(-1 * var(--content-padding)); padding: 0 12px 28px var(--content-padding); }
 .home-stage::before {
   content: ""; position: absolute; inset: 0 -14px 0 0; z-index: -1; pointer-events: none;

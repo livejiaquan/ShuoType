@@ -38,6 +38,7 @@
     "allow-check-for-update",
     "allow-set-update-check-enabled",
     "allow-skip-update-version",
+    "allow-install-update",
     "allow-open-release-page",
     "allow-open-project-page",
     "allow-open-issue-page",

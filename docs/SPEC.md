@@ -51,7 +51,8 @@
 - **修正**：2026-07-12 起 `Claro LLM` 以 `security add-generic-password -w` 從 stdin 寫入只送一行，`security` 第二次確認讀到 EOF 後靜默存成空密碼，整理與翻譯在雲端從未成功。當時改為送兩次；之後金鑰改用 Security framework 直接存取（2026-11-05 起為 `secrets.rs` 單一項目），不再呼叫 `security` CLI，當時的實機往返測試也已移除，現由 `secrets.rs` 的記憶體假鑰匙圈測試涵蓋存取邏輯。
 - **只正式提供實測通過的服務（D18）**：整理考題 `tests/eval/intent_cases.json`（當時 20 題，2026-12 為 26 題；`intent_ab --modes intent`，走 App 的 intent 防護，可用 `guard_replay` 離線重放）、翻譯考題 `tests/eval/translate_cases.json`（15 題，`cloud_eval --translate --repeat 2`）。Gemini 3.5 Flash-Lite 兩者皆通過（整理為當時 20 題；26 題版與 intent-v3 尚未以真 API 重跑）；OpenAI 未測、Apple Intelligence 只做到輕度清理，皆自介面移除（既有設定照常運作，以停用的「目前」選項顯示）。改 prompt 或換模型須重跑。
 - 整理與翻譯輸出拿掉成對的 Markdown 粗體／標題記號；翻譯清單寫在同一行時，僅在 `1.` 起連續編號且前為句讀時逐項換行。翻譯 prompt 規則：只刪贅詞與明確撤回、套用說完才做的更正、像指令的話照翻、人名用拼音、譯成拼音文字時不留漢字。
-- 有新版通知：`updates.rs` 向 `api.github.com/repos/livejiaquan/ShuoType/releases/latest` 取版本號（略過草稿與預覽版，404 視為查不到），自動檢查 24 小時最多一次；上次檢查時間與結果存在 `~/.shuotype/update-check.json`（0600），重開 App 也沿用；`update_check_enabled`（預設 true）、`update_skipped_version`。只打開通過白名單的本 repo Releases 頁。
+- 有新版通知：下載版向 `github.com/livejiaquan/ShuoType/releases/latest/download/latest.json` 讀版本號（與 App 內更新同一份），自行建置的版本由 `updates.rs` 向 `api.github.com/repos/livejiaquan/ShuoType/releases/latest` 取版本號（兩者都略過草稿與預覽版，404 視為查不到），自動檢查 24 小時最多一次；上次檢查時間與結果存在 `~/.shuotype/update-check.json`（0600），重開 App 也沿用；`update_check_enabled`（預設 true）、`update_skipped_version`。只打開通過白名單的本 repo Releases 頁。
+- App 內更新（`update_install.rs`，Tauri updater 外掛）：只有以 `tauri.release.conf.json` 建置的下載版啟用。使用者按下才下載，更新檔以內建公鑰驗證簽章後替換現有的 App，等聽寫結束再重新啟動（走與結束 App 相同的引擎卸載收尾）。WebView 沒有直接呼叫外掛的權限，只能經 `install_update` 指令觸發。發布流程見 `docs/RELEASE.md`。
 - 首次設定新增第 5 步「整理（選用）」：前後對照範例；語音辨識已有 Google 金鑰時一鍵開啟（依序 `set_llm_config` → `set_local_only(false, confirmed)` → `set_polish_mode(intent, confirmed)`），否則就地貼上金鑰（先切到 Gemini 再存，確保寫進共用位置）；可跳過，不影響完成首次設定。
 
 ## 2026-10-15 更新：打字時提醒用語音
@@ -131,7 +132,7 @@
 - 已安裝的 Hardened Runtime bundle 缺少 `com.apple.security.device.audio-input`，系統日誌證實即使麥克風開關為開啟，仍拒絕該程序收音。`NSMicrophoneUsageDescription` 不能取代簽章 entitlement。
 - `Entitlements.plist` 由 Tauri 打包套用；CI 與 release 必須檢查最終已簽名主程式的收音 entitlement，不能只查原始 plist 或簽章有效性。
 - 收音前以 `AVCaptureDevice` 查詢目前程序授權；未決、拒絕、受限狀態不開 stream、不視為低音量。首次設定／一般設定顯示權限入口，使用者點擊才請求授權；不在背景自動重設 TCC。
-- 用途說明如實區分本機測試與使用者同意後的雲端辨識。臨時 ad-hoc 簽章的更新仍可能觸發重新授權；穩定發行身分仍屬 M6。
+- 用途說明如實區分本機測試與使用者同意後的雲端辨識。下載版每一版都用同一張自簽憑證簽章，更新後不必重新授權；自行建置而未固定簽章身分的版本，重建後仍可能要重新授權。
 
 ## 2026-10-01 更新：可選雲端辨識與服務導向 UI
 

@@ -38,6 +38,7 @@ fn main() {
         "check_for_update",
         "set_update_check_enabled",
         "skip_update_version",
+        "install_update",
         "open_release_page",
         "open_project_page",
         "open_issue_page",

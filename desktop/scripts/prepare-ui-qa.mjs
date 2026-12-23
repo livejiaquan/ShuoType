@@ -246,7 +246,8 @@ const bridge = String.raw`
     };
   }
 
-  if (scenario === "home-long" || scenario.startsWith("stats-")) {
+  // update-available／update-install／update-install-fail：已完成設定的首頁，上方出現新版提示。
+  if (scenario === "home-long" || scenario.startsWith("stats-") || scenario.startsWith("update-")) {
     Object.assign(state.status, { model_present: true, accessibility: true, hotkey_active: true, setup_completed: true });
     modelById("large-v3-turbo").downloaded = true;
     state.history = [{ ts: "2026-10-02T08:00:00+08:00", status: "pasted", duration_s: 90, text: "明天下午三點開會，先確認設計，再討論使用者回饋。需要保留的重點包括資料去向、聽寫結果與復原方式。".repeat(6) }];
@@ -575,7 +576,20 @@ const bridge = String.raw`
         return structuredClone(state.learning);
       case "set_vocabulary": state.vocabulary = args.terms; return null;
       case "get_hardware_profile": return structuredClone(state.hardware);
-      case "check_for_update": return scenario === "update-available" ? { current: "0.1.0", latest: "0.2.0", newer: true, skipped: false, enabled: true, error: null } : { current: "0.1.0", latest: null, newer: false, skipped: false, enabled: true, error: null };
+      case "check_for_update": return scenario === "update-available" || scenario.startsWith("update-install") ? { current: "0.1.0", latest: "0.2.0", newer: true, skipped: false, enabled: true, can_install: scenario.startsWith("update-install"), error: null } : { current: "0.1.0", latest: null, newer: false, skipped: false, enabled: true, error: null };
+      case "install_update": {
+        // 進度照後端的事件格式送；?hold=<階段> 可以停在某個階段方便截圖。
+        const total = 10936849;
+        const hold = new URLSearchParams(location.search).get("hold");
+        const steps = [{ phase: "checking" }, ...[0, 0.19, 0.42, 0.67, 0.93, 1].map((part) => ({ phase: "downloading", downloaded: Math.round(total * part), total })), { phase: "installing" }, { phase: "waiting" }, { phase: "restarting" }];
+        for (const step of steps) {
+          emit("update-install", step);
+          if (hold && (step.phase === hold || (hold === "downloading-19" && step.downloaded === Math.round(total * 0.19)))) return new Promise(() => {});
+          await new Promise((resolve) => setTimeout(resolve, 700));
+          if (scenario === "update-install-fail" && step.phase === "downloading" && step.downloaded > total * 0.4) throw { code: "network", message: "連不上 GitHub，或下載中斷。請稍後再試，也可以到下載頁手動下載。" };
+        }
+        return new Promise(() => {});
+      }
       case "get_report_info": return { os_version: "26.6.2", architecture: "aarch64", memory_gb: 16, log_tail: "2026-10-17T16:59:49Z  INFO shuotype_lib: ShuoType starting — STT model: large-v3\n2026-10-17T17:03:07Z  INFO shuotype_lib::typing_hint_monitor: typing hint suppressed (cooldown)（×12）" };
       case "list_models": return structuredClone(state.models);
       case "list_builtin_llms": return structuredClone(state.builtin);

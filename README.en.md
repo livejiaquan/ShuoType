@@ -74,14 +74,15 @@ Speech recognition runs on your Mac, or through cloud services with your own API
 ## Install
 
 1. Download the `.dmg` from [Releases](https://github.com/livejiaquan/ShuoType/releases) (Apple Silicon only) and drag ShuoType into Applications.
-2. The app is ad-hoc signed and not notarized by Apple, so macOS blocks the first launch. Open **System Settings → Privacy & Security**, scroll to the bottom, and click **Open Anyway**.
+2. The app is not notarized by Apple, so macOS blocks the first launch. Open **System Settings → Privacy & Security**, scroll to the bottom, and click **Open Anyway**.
 3. On first launch, ShuoType asks for Microphone access (to record) and Accessibility access (to receive the hotkey and paste text).
+4. Later versions install from inside the app. When a new version is available, the home page shows a notice with an update button. You do not need to grant the permissions again.
 
 For Intel Macs, build from source. The steps are in the [Chinese README](README.md#從原始碼建置).
 
 ## Privacy
 
-ShuoType has no analytics and no accounts. Audio and screen text stay on your Mac unless you add a cloud service and confirm it. The only other network request is the update check against GitHub's release API. A full description, including what each cloud service receives, is in the [Chinese README](README.md#隱私與資料去向).
+ShuoType has no analytics and no accounts. Audio and screen text stay on your Mac unless you add a cloud service and confirm it. The only other network request is the update check against GitHub. An update is downloaded only when you click the update button, and it is installed only after its signature is verified. A full description, including what each cloud service receives, is in the [Chinese README](README.md#隱私與資料去向).
 
 ## Limitations
 
