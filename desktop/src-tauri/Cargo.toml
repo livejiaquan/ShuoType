@@ -75,7 +75,7 @@ transcribe-cpp = { version = "0.1.1", default-features = false, features = ["met
 # cpp-httplib 需要 OpenSSL 標頭，CI runner 沒有就炸）——版本升級必須是
 # 顯式決定＋CI 驗證，不能由 cargo update 順手帶走。0.1.122 已與現行
 # 依賴圖不相容，本專案實測基準為 0.1.150。
-llama-cpp-2 = { version = "=0.1.150", features = ["metal"] }
+llama-cpp-2 = { version = "=0.1.161", features = ["metal"] }
 macos-accessibility-client = "0.0.2"
 # AX 上下文擷取（context.rs）：CF 型別＋NSWorkspace 前景 app（版本對齊 tauri 依賴樹）
 core-foundation = "0.10"
