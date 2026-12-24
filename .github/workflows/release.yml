@@ -43,7 +43,7 @@ jobs:
       # 發布版才合併的設定：固定的簽章憑證、更新公鑰與更新資訊網址。
       RELEASE_CONFIG: src-tauri/tauri.release.conf.json
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # 不把 GITHUB_TOKEN 留在 .git/config，後面的建置步驟讀不到。
           persist-credentials: false
@@ -88,11 +88,11 @@ jobs:
         with:
           targets: aarch64-apple-darwin
 
-      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2.9.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop/src-tauri
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -243,7 +243,7 @@ jobs:
           echo "archive=$ARCHIVE_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Upload release files (kept as the run artifact on a dry run)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-dmg
           path: |
@@ -272,7 +272,7 @@ jobs:
     permissions:
       contents: write # 建立草稿 Release 與上傳檔案
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-dmg
           path: ${{ runner.temp }}/release

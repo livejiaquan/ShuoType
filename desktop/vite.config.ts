@@ -13,6 +13,9 @@ export default defineConfig(async () => ({
   //
   // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
+  // Vite 8 預設目標提高到 Safari 16.4，CSS 會輸出 `@media (width>=…)` 這種舊 WebView 看不懂的寫法；
+  // App 支援 macOS 11 起的系統 WebView，所以維持 Vite 7 時的 Safari 16.0。
+  build: { target: "safari16.0" },
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,

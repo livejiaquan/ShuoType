@@ -1,6 +1,6 @@
 [package]
 name = "shuotype"
-version = "0.1.0"
+version = "0.1.1"
 description = "ShuoType — local-first voice input with context-aware polishing"
 authors = ["ShuoType contributors"]
 edition = "2021"
@@ -47,7 +47,7 @@ enigo = "0.6.1"
 ureq = { version = "2", features = ["json"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "multipart", "rustls"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "macros"] }
-sha2 = "0.10"
+sha2 = "0.11"
 hex = "0.4"
 tracing = "0.1"
 tracing-subscriber = "0.3"
@@ -76,7 +76,7 @@ transcribe-cpp = { version = "0.1.1", default-features = false, features = ["met
 # 顯式決定＋CI 驗證，不能由 cargo update 順手帶走。0.1.122 已與現行
 # 依賴圖不相容，本專案實測基準為 0.1.150。
 llama-cpp-2 = { version = "=0.1.150", features = ["metal"] }
-macos-accessibility-client = "0.0.1"
+macos-accessibility-client = "0.0.2"
 # AX 上下文擷取（context.rs）：CF 型別＋NSWorkspace 前景 app（版本對齊 tauri 依賴樹）
 core-foundation = "0.10"
 # Already locked via handy-keys; passive typing observer.

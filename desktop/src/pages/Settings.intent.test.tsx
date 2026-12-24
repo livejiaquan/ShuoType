@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { MicLevel, Status } from "../types";
 import Settings from "./Settings";
 import History from "./History";
+import { version } from "../../package.json";
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 const invoke = vi.hoisted(() => vi.fn());
@@ -105,7 +106,7 @@ it("opens all four categories, embeds the notice source and focuses the requeste
   expect(screen.getByRole("heading", {name:"畫面詞彙"})).toBeTruthy();
   expect(screen.getByRole("switch", {name:"畫面詞彙"})).toBeTruthy();
   fireEvent.click(screen.getByRole("button", {name:"關於"}));
-  expect(screen.getByText("v0.1.0")).toBeTruthy();
+  expect(screen.getByText(`v${version}`)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", {name:/開源授權/}));
   expect(screen.getByText(/Copyright \(c\) 2025 OpenTypeless Contributors/)).toBeTruthy();
 });

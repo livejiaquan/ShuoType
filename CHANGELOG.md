@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-24
+
+### 修正
+
+- 從這一版起，App 內更新安裝失敗時會保留或還原原本的 App。從 0.1.0 更新到這一版時，執行的仍是舊的更新元件。如果更新後在「應用程式」裡找不到 ShuoType，請重新下載 dmg 安裝，設定、歷史與金鑰不受影響。
+
+### 變更
+
+- 下載語音模型後的檔案校驗變快。
+- 更新 Tauri、React、Vite 等相依套件。
+
 ## [0.1.0] — 2026-12-24
 
 第一個公開版本，屬於預覽版。下載檔是 Apple Silicon 專用的 dmg，未經 Apple 公證，第一次打開的步驟見 README「安裝」。
@@ -33,5 +44,6 @@
 - 翻譯與改寫、以及 `fn` 鍵在不同鍵盤上的行為，還沒有在多台機器上驗收。
 - 外觀只有深色。
 
-[Unreleased]: https://github.com/livejiaquan/ShuoType/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/livejiaquan/ShuoType/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/livejiaquan/ShuoType/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/livejiaquan/ShuoType/releases/tag/v0.1.0
