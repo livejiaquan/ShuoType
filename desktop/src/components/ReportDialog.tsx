@@ -2,18 +2,29 @@ import { clickedOutside, useModalFromFocus } from "../dialogs";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { version } from "../../package.json";
-import { MODE_NAMES, PROVIDER_LABEL } from "../polishLabels";
+import { knownCustomService, MODE_NAMES, PROVIDER_LABEL } from "../polishLabels";
 import type { Status } from "../types";
 
 type ReportInfo = { os_version: string; architecture: string; memory_gb: number; log_tail: string };
 
-function reportText(description: string, status: Status | null, info: ReportInfo | null): string {
+/** 「不整理」或「已開啟（Google Gemini）」；自訂端點只寫認得的服務名稱，不把網址放進回報。 */
+function polishText(status: Status | null): string {
   const mode = status?.effective_mode;
-  const provider = status?.llm_provider;
+  if (!mode) return "未確認";
+  if (mode === "raw") return MODE_NAMES.raw;
+  const provider = status.llm_provider;
+  if (!provider || provider === "off") return "已開啟";
+  let host = "";
+  try { host = status.endpoint_origin ? new URL(status.endpoint_origin).hostname : ""; } catch { /* 網址格式不對就當成自訂服務 */ }
+  const name = knownCustomService(provider, host) ?? (provider === "custom" ? "自訂服務" : PROVIDER_LABEL[provider] ?? provider);
+  return `已開啟（${name}）`;
+}
+
+function reportText(description: string, status: Status | null, info: ReportInfo | null): string {
   const env = [
     `ShuoType v${version} · macOS ${info?.os_version ?? "讀取中"} · ${info?.architecture ?? "?"} · ${info?.memory_gb ?? "?"} GB`,
     `語音辨識：${status?.stt_label ?? "未確認"}`,
-    `AI 整理：${mode ? MODE_NAMES[mode] ?? mode : "未確認"}${provider && provider !== "off" ? `（${PROVIDER_LABEL[provider] ?? provider}）` : ""}`,
+    `AI 整理：${polishText(status)}`,
   ];
   return [
     "【問題描述】", description.trim() || "（未填寫）", "",

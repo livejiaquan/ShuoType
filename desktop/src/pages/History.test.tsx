@@ -65,9 +65,35 @@ describe("History provider semantics", () => {
     openDetails(screen.getByText("禮拜四見").closest("article")!);
     expect(screen.getAllByText("資料收據").length).toBeGreaterThan(0);
     expect(screen.getByText(/Gemini → generativelanguage.googleapis.com/)).toBeTruthy();
+    expect(screen.getByText(/ElevenLabs → api\.elevenlabs\.io：音訊，1\.0 秒/)).toBeTruthy();
     expect(screen.getByText("重要詞語變動")).toBeTruthy();
     openDetails(screen.getByText("本機原文").closest("article")!);
     expect(screen.getByText("沒有連網，全在這台 Mac 處理")).toBeTruthy();
+  });
+  const audioStep = (host: string, audio_ms: number) => ({ service: "Groq", host, fields: ["audio"], audio_ms, keyterms: 0 });
+  const textStep = (host: string) => ({ service: "custom", host, fields: ["transcript", "app_category"], chars: 12, keyterms: 0 });
+  it.each([
+    ["Gemini endpoint", [audioStep("api.groq.com", 6200), textStep("generativelanguage.googleapis.com")], "Google Gemini"],
+    ["OpenAI endpoint", [audioStep("api.groq.com", 6200), textStep("api.openai.com")], "OpenAI"],
+    ["unknown endpoint", [audioStep("api.groq.com", 6200), textStep("llm.example.com")], "自訂服務（OpenAI 相容）"],
+    // 只有辨識送到 Gemini、整理沒有送出：不能把辨識服務當成整理服務。
+    ["audio-only receipt", [audioStep("generativelanguage.googleapis.com", 6200)], "自訂服務（OpenAI 相容）"],
+    ["no receipt", undefined, "自訂服務（OpenAI 相容）"],
+  ])("names the polish service from the receipt: %s", async (_name, data_receipt, expected) => {
+    invokeMock.mockImplementation((command: string) => command === "get_history" ? Promise.resolve([{ts:"2026-10-04T10:00:00Z",duration_s:6.2,raw:"原文",text:"結果",status:"pasted",data_receipt,polish:{mode:"intent",provider:"custom",changed:true,outcome:"changed"}}]) : Promise.resolve(null));
+    render(<History historyEnabled onCopied={vi.fn()} />);
+    const row = (await screen.findByText("結果")).closest("article")!;
+    openDetails(row);
+    expect(screen.getByText("AI 整理服務").nextElementSibling?.textContent).toBe(expected);
+  });
+  it.each([[6200, "6.2 秒"], [710, "710 ms"]])("writes the receipt's audio length in the same units as the timings: %d", async (audio_ms, expected) => {
+    invokeMock.mockImplementation((command: string) => command === "get_history" ? Promise.resolve([{ts:"2026-10-04T10:00:00Z",duration_s:1,raw:"原文",text:"結果",status:"pasted",data_receipt:[audioStep("api.groq.com", audio_ms)]}]) : Promise.resolve(null));
+    render(<History historyEnabled onCopied={vi.fn()} />);
+    const row = (await screen.findByText("結果")).closest("article")!;
+    openDetails(row);
+    const receipt = screen.getByText("資料收據").nextElementSibling?.textContent;
+    expect(receipt).toContain(`音訊，${expected}`);
+    expect(receipt).not.toContain("毫秒");
   });
   it("does not call a sent Codex CLI payload local", async () => {
     invokeMock.mockImplementation((command: string) => command === "get_history" ? Promise.resolve([{ts:"2026-10-04T10:00:00Z",duration_s:1,raw:"原文",text:"結果",status:"pasted",data_receipt:[],polish:{mode:"correct",provider:"codex",changed:true,outcome:"changed",codex_payload_started:true}}]) : Promise.resolve(null));

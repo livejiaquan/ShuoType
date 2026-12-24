@@ -70,7 +70,7 @@ interface Meta {
   /** 能查剩餘額度的服務：查不到時提示要開的金鑰權限。 */
   quotaPermission?: string;
 }
-/** 揭露內容依 2026 年 10 月官方文件；未查證的寫「尚未確認」，官方沒寫的寫「官方文件未說明」。 */
+/** 揭露內容依 2026 年 12 月官方文件，說法要跟「加入雲端服務」面板（stt/guide.rs）一致；官方沒寫的寫「官方文件未說明」。 */
 const META: Record<string, Meta> = {
   elevenlabs: {
     keySite: "ElevenLabs",
@@ -81,7 +81,7 @@ const META: Record<string, Meta> = {
     quotaPermission: "到 ElevenLabs 編輯金鑰，開啟 User 的 Read 權限",
     disclose: [
       ["資料保留", "預設保留記錄；零保留僅限企業方案"],
-      ["模型訓練", "尚未確認", "muted"],
+      ["模型訓練", "可在 ElevenLabs 帳號設定關閉「資料用於訓練」"],
     ],
   },
   gemini: {
@@ -97,7 +97,7 @@ const META: Record<string, Meta> = {
   },
   groq: {
     keySite: "Groq Console",
-    billing: "免費方案 · 每天最多 8 小時音訊、2,000 次；未綁付款方式不會收費",
+    billing: "免費方案 · 每天最多 8 小時音訊、2,000 次；升級 Developer 方案才要綁付款方式",
     consentText: "音訊將傳送至 Groq 辨識。",
     source: "Groq 官方文件",
     disclose: [
@@ -129,13 +129,13 @@ const META: Record<string, Meta> = {
   },
   mistral: {
     keySite: "Mistral Console",
-    billing: "依用量計費 · 每分鐘 US$0.003；需先在 Mistral 儲值",
+    billing: "依用量計費 · 每分鐘 US$0.0035；需先在 Mistral 儲值",
     consentText: "音訊將傳送至 Mistral 辨識。",
     consentWarn: "預設可能用於改進 Mistral 模型，可在 Mistral 後台的 Privacy 關閉。",
     source: "Mistral 官方文件",
     disclose: [
       ["資料保留", "官方文件未說明", "muted"],
-      ["模型訓練", "預設可能使用；可在後台關閉", "warn"],
+      ["模型訓練", "免費模式可能拿來訓練，付費方案官方文件未說明是否預設使用；都可在 Mistral 後台關閉", "warn"],
     ],
   },
 };
@@ -589,7 +589,7 @@ export default function SttServices({ localSub, localReady, localDetail, locked 
                     <div className="svc-disclose-row"><b>傳送至</b><span className="mono">{s.host}</span></div>
                     {meta.disclose.map(([label, value, tone]) => <div key={label} className="svc-disclose-row"><b>{label}</b><span className={tone ?? ""}>{value}</span></div>)}
                     {meta.quotaPermission && <div className="svc-disclose-row"><b>查詢額度</b><span>打開設定頁或額度用完時，用金鑰查剩餘額度；不送音訊、不扣額度{s.quota_error === "no_permission" && <><br /><span className="muted">目前查不到：{meta.quotaPermission}</span></>}</span></div>}
-                    <div className="svc-disclose-foot">資料來源：{meta.source}（2026 年 10 月）</div>
+                    <div className="svc-disclose-foot">資料來源：{meta.source}（2026 年 12 月）</div>
                   </div>
                 </div></div>
 

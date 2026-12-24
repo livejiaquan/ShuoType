@@ -11,7 +11,7 @@
 
 **繁體中文** · [English](README.en.md) · [更新紀錄](CHANGELOG.md) · [隱私與資料去向](#隱私與資料去向)
 
-[![下載 macOS 版](https://img.shields.io/badge/%E4%B8%8B%E8%BC%89-macOS%20%C2%B7%20Apple%20Silicon-4966e9?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/livejiaquan/ShuoType/releases/latest)
+[![下載 macOS 版](https://img.shields.io/badge/%E4%B8%8B%E8%BC%89-macOS%20%C2%B7%20Apple%20Silicon-4966e9?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/livejiaquan/ShuoType/releases)
 
 [![最新版本](https://img.shields.io/github/v/release/livejiaquan/ShuoType?include_prereleases&style=flat-square&label=%E7%89%88%E6%9C%AC)](https://github.com/livejiaquan/ShuoType/releases)
 [![macOS 11+](https://img.shields.io/badge/macOS-11%2B-555?style=flat-square)](#安裝)
@@ -30,7 +30,7 @@
 > 目前是第一個公開預覽版。下載版只支援 Apple Silicon，且未經 Apple 公證，第一次開啟時需要到系統設定手動放行（見[安裝](#安裝)）。介面只有繁體中文，辨識與輸出固定為台灣華語。
 
 <details>
-<summary><kbd>目錄</kbd></summary>
+<summary>目錄</summary>
 
 - [使用方式](#使用方式)
 - [特色](#特色)
@@ -43,7 +43,9 @@
 - [回報問題](#回報問題)
 - [相關專案](#相關專案)
 - [從原始碼建置](#從原始碼建置)
+- [開發](#開發)
 - [致謝](#致謝)
+- [授權](#授權)
 
 </details>
 
@@ -175,7 +177,7 @@ ShuoType 需要兩個系統權限：
 ### 儲存在這台 Mac 上的資料
 
 - 歷史文字：存於 `~/.shuotype/history.jsonl`，預設永久保存。保存期限可以改為 30 天、7 天、24 小時或不保留，也可以隨時全部清除或逐筆刪除。
-- 錄音：開啟歷史紀錄時，每段聽寫的音訊會存於 `~/.shuotype/recordings/`，最多保留 7 天、總量上限 200 MiB，用途是在辨識失敗時重新辨識。按 Esc 取消的錄音不會保存。
+- 錄音：開啟歷史紀錄時，每段聽寫的音訊會存於 `~/.shuotype/recordings/`，最多保留 7 天、總量上限 200 MB，用途是在辨識失敗時重新辨識。按 Esc 取消的錄音不會保存。
 - 畫面詞彙讀取的內容只存在記憶體，不寫入磁碟。設定、歷史與錄音的檔案權限為 0600，資料夾為 0700。
 - API 金鑰存放在 macOS 鑰匙圈，不會寫入任何設定檔。
 - 本機診斷記錄只包含狀態、耗時與錯誤類別，不含聽寫內容、音訊或金鑰，也不會自動上傳。
@@ -191,7 +193,7 @@ ShuoType 需要兩個系統權限：
 - 只有從 Releases 下載的版本能在 App 內更新。自行建置的版本只會提示有新版。
 - 只在 macOS 26 實機測試過，macOS 11–15 尚未實機驗證。
 - 非 Apple 鍵盤經常收不到 `fn` 鍵，見[首次設定](#首次設定)。
-- OpenAI、Mistral 辨識只通過自動化測試。Deepgram 輸出的標點比較少。翻譯與改寫尚未在多台機器上驗收。
+- OpenAI、Mistral 辨識只通過自動化測試。Deepgram 輸出的標點比較少。Gemini 3.8 Flash 在發布前的測試多次逾時，建議使用預設的 3.5 Flash-Lite。翻譯與改寫尚未在多台機器上驗收。
 - 外觀只有深色模式。
 
 ## 常見問題

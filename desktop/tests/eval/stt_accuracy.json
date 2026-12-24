@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "description": "Claro STT 無聲合成語音 regression corpus。只用來比較版本與解碼設定，不代表真人台灣口音準確率。real_* 案針對實際使用時觀察到的英文專有名詞誤判類型（Claude→Cloud、Anthropic→Entropy、Figma→SIGMA、exFAT→ESFAT、OnyX→ONYS、maintenance→main time）另寫合成句，不含真實聽寫內容；v3 改寫了這些句子，音檔要重新產生，分數不能和 v2 直接比較。",
+  "description": "ShuoType STT 無聲合成語音 regression corpus。只用來比較版本與解碼設定，不代表真人台灣口音準確率。real_* 案針對實際使用時觀察到的英文專有名詞誤判類型（Claude→Cloud、Anthropic→Entropy、Figma→SIGMA、exFAT→ESFAT、OnyX→ONYS、maintenance→main time）另寫合成句，不含真實聽寫內容；v3 改寫了這些句子，音檔要重新產生，分數不能和 v2 直接比較。",
   "cases": [
     {
       "id": "zh_basic_001",

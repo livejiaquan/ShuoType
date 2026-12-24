@@ -14,7 +14,7 @@
   docs/images/demo-poster.png    不支援動圖時顯示的封面
   docs/images/clips/demo.mp4     發布說明與社群貼文用（60fps）
 
-需求：pip install playwright pillow numpy、Google Chrome、ffmpeg、img2webp（brew install webp）。
+需求：pip install playwright pillow numpy、Google Chrome、ffmpeg、cwebp 與 webpmux（brew install webp）。
 """
 
 from __future__ import annotations
@@ -29,11 +29,12 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from playwright.sync_api import Page, sync_playwright
 
 _spec = importlib.util.spec_from_file_location("capture_media", Path(__file__).with_name("capture-readme-media.py"))
@@ -42,7 +43,7 @@ _spec.loader.exec_module(media)
 
 ROOT, DIST, IMAGES, CLIPS = media.ROOT, media.DIST, media.IMAGES, media.CLIPS
 APP_W, APP_H = media.VIEWPORT["width"], media.VIEWPORT["height"]
-CAPTURE = Path.home() / "Development" / "claro-build" / "demo-capture"
+CAPTURE = Path(tempfile.gettempdir()) / "shuotype-demo-capture"
 
 # 成片：16:10，跟 App 視窗比例接近。視窗在畫面裡的寬度決定四周露出多少桌布。
 OUT_W, OUT_H, FPS = 1920, 1200, 60
@@ -50,8 +51,10 @@ WINDOW_W = 1380
 S0 = WINDOW_W / APP_W          # 鏡頭沒放大時，1 個介面像素在成片裡是幾個像素
 K = 2                          # 錄影是 2 倍像素
 RADIUS = 14                    # 視窗圓角（介面像素）
-WEBP_W, WEBP_FPS, WEBP_QUALITY = 1000, 24, 62
-CARD_SCALE = 1.4               # 功能小卡：1 個介面像素在圖裡是幾個像素（四張字級一致）
+WEBP_W, WEBP_FPS = 1000, 15
+WEBP_QUALITY, WEBP_MOTION_QUALITY = 62, 21  # 停留的畫面／鏡頭移動中一閃而過的影格
+CARD_SCALE = 1.4               # 功能小卡：1 個介面像素在圖裡是幾個像素（四張字級一致；放不進畫布的會略縮）
+CARD_W, CARD_H, CARD_MARGIN = 1240, 775, 24  # 四張小卡同一個 16:10 畫布：README 表格同列的圖一樣高，標題才會對齊
 CARD_TEXT_SIZE = 130           # 功能小卡用 App 的「文字大小」130% 錄，縮進兩欄表格後字還看得清楚（150% 版面會改成上方分頁）
 
 
@@ -82,8 +85,9 @@ class Director:
     def mark(self, name: str) -> None:
         self.log["marks"][name] = time.time()
 
-    def card(self, name: str, *targets, bottom_of: int | None = None, pad: float = 14) -> None:
-        """記下這一刻要截成功能小卡的範圍（幾個元素的聯集）。bottom_of：只取第一個元素，下緣切到第幾個元素為止。"""
+    def card(self, name: str, *targets, bottom_of: int | None = None, pad: float = 14, pad_bottom: float | None = None) -> None:
+        """記下這一刻要截成功能小卡的範圍（幾個元素的聯集）。bottom_of：只取第一個元素，下緣切到第幾個元素為止。
+        對話框用 pad=0，外緣才不會露出背景的字；pad_bottom 可以另外留下緣。"""
         boxes = [t.bounding_box() for t in targets]
         if any(b is None for b in boxes):
             raise RuntimeError(f"{name}：有元素不在畫面上")
@@ -93,7 +97,7 @@ class Director:
         x0 = max(0, min(b["x"] for b in boxes) - pad)
         y0 = max(0, min(b["y"] for b in boxes) - pad)
         x1 = min(APP_W, max(b["x"] + b["width"] for b in boxes) + pad)
-        y1 = min(APP_H, max(b["y"] + b["height"] for b in boxes) + pad)
+        y1 = min(APP_H, max(b["y"] + b["height"] for b in boxes) + (pad if pad_bottom is None else pad_bottom))
         self.log["cards"].append({"name": name, "t": time.time(), "box": [x0, y0, x1, y1]})
 
     def move(self, target, duration: float | None = None) -> tuple[float, float]:
@@ -165,7 +169,7 @@ def tour(d: Director, page: Page) -> None:
     d.zoom(1.6)
     d.click(page.get_by_text("Deepgram", exact=True).first)
     d.wait(1.9)
-    d.card("feature-guide", dialog(), page.get_by_text("語言支援", exact=False).first, bottom_of=1)
+    d.card("feature-guide", dialog(), page.get_by_text("語言支援", exact=False).first, bottom_of=1, pad=0, pad_bottom=14)
     d.zoom(1.0)
     d.key("Escape")
     d.wait(0.3)
@@ -343,11 +347,16 @@ class Camera:
     def step(self, dt: float, target_z: float, target_c: np.ndarray) -> None:
         for _ in range(4):
             h = dt / 4
-            wz, wc = 2 * math.pi * 1.05, 2 * math.pi * 0.95
+            wz, wc = 2 * math.pi * 1.4, 2 * math.pi * 1.3
             self.vz += (wz * wz * (target_z - self.z) - 2 * wz * self.vz) * h
             self.z += self.vz * h
             self.vc += (wc * wc * (target_c - self.c) - 2 * wc * self.vc) * h
             self.c += self.vc * h
+        # 彈簧會無限接近目標：最後不到半個像素的漂移看不出來，卻讓整張畫面每格都在變，動圖會大很多。到了就停住。
+        if abs(target_z - self.z) < 0.003 and abs(self.vz) < 0.02:
+            self.z, self.vz = target_z, 0.0
+        if np.abs(target_c - self.c).max() < 0.5 and np.abs(self.vc).max() < 4:
+            self.c, self.vc = np.array(target_c, float), np.zeros(2)
 
 
 def clamp_center(c: np.ndarray, z: float) -> np.ndarray:
@@ -458,10 +467,7 @@ def render() -> None:
         webp_files.append(path)
     render_cards()
     webp = IMAGES / "demo.webp"
-    duration = int(round(1000 / WEBP_FPS))
-    # 每 3–6 格強制一個關鍵影格：動圖的有損壓縮會沿用前幾格的局部畫面，間隔太長時殘影會一路留著。
-    subprocess.run(["img2webp", "-loop", "0", "-kmin", "3", "-kmax", "6", "-lossy", "-sharp_yuv", "-q", str(WEBP_QUALITY), "-m", "6", "-d", str(duration),
-                    *[str(f) for f in webp_files], "-o", str(webp)], check=True, stdout=subprocess.DEVNULL)
+    encode_webp(webp_files, webp)
     for f in webp_files:
         f.unlink()
     webp_dir.rmdir()
@@ -469,8 +475,45 @@ def render() -> None:
           f"{(IMAGES / 'demo-poster.png').relative_to(ROOT)}")
 
 
+def encode_webp(files: list[Path], out: Path) -> None:
+    """把影格組成循環動圖：每格只重畫有變的矩形，整塊不透明蓋上去；完全沒變就延長上一格。
+    不用 img2webp：它會沿用前一格「差不多」的像素，檔案壓小時深色介面會留下一塊塊殘影。"""
+    steps, prev = [], None  # [影格, 變動的矩形, 毫秒]
+    for i, path in enumerate(files):
+        duration = round((i + 1) * 1000 / WEBP_FPS) - round(i * 1000 / WEBP_FPS)
+        img = Image.open(path).convert("RGB")
+        box = ImageChops.difference(img, prev).getbbox() if prev else (0, 0, *img.size)
+        prev = img
+        if box is None:
+            steps[-1][2] += duration
+        else:
+            steps.append([path, (box[0] // 2 * 2, box[1] // 2 * 2, box[2], box[3]), duration])  # WebP 的位移只能是偶數
+
+    with tempfile.TemporaryDirectory(prefix="demo-webp-parts-") as tmp:
+        def is_moving(n: int) -> bool:
+            """這格和下一格都是大範圍重畫＝鏡頭正在移動，只停留 1/15 秒，畫質可以低一點。"""
+            large = [(x1 - x0) * (y1 - y0) > 0.5 * prev.width * prev.height for _, (x0, y0, x1, y1), _ in steps[n:n + 2]]
+            return n > 0 and len(large) == 2 and all(large)
+
+        def encode(item) -> Path:
+            n, (path, (x0, y0, x1, y1), _) = item
+            quality = WEBP_MOTION_QUALITY if is_moving(n) else WEBP_QUALITY
+            part = Path(tmp) / f"{n:05d}.webp"
+            subprocess.run(["cwebp", "-quiet", "-q", str(quality), "-m", "6", "-sharp_yuv", "-crop", str(x0), str(y0), str(x1 - x0), str(y1 - y0),
+                            str(path), "-o", str(part)], check=True)
+            return part
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            parts = list(pool.map(encode, enumerate(steps)))
+        frames = []
+        for part, (_, (x0, y0, *_rest), duration) in zip(parts, steps):
+            frames += ["-frame", str(part), f"+{duration}+{x0}+{y0}+0-b"]
+        subprocess.run(["webpmux", *frames, "-loop", "0", "-o", str(out)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def render_cards() -> None:
-    """功能小卡：從放大字級的那次錄影截出畫面的一塊，圓角、透明底，README 的功能表格用。"""
+    """功能小卡：從放大字級的那次錄影截出畫面的一塊，置中放在同尺寸的桌布上，README 的功能表格用。"""
+    canvas = Image.fromarray(wallpaper(CARD_W, CARD_H)).convert("RGBA")
     folder = CAPTURE / "cards"
     meta = json.loads((folder / "capture.json").read_text())
     frame_t = [f[0] for f in meta["frames"]]
@@ -479,8 +522,16 @@ def render_cards() -> None:
         shot = Image.open(folder / "frames" / meta["frames"][index][1]).convert("RGB")
         x0, y0, x1, y1 = (round(v * K) for v in card["box"])
         crop = shot.crop((x0, y0, x1, y1))
-        img = crop.resize((round(crop.width * CARD_SCALE / K), round(crop.height * CARD_SCALE / K)), Image.LANCZOS).convert("RGBA")
-        img.putalpha(rounded_mask(img.width, img.height, 18))
+        scale = min(CARD_SCALE / K, (CARD_W - 2 * CARD_MARGIN) / crop.width, (CARD_H - 2 * CARD_MARGIN) / crop.height)
+        img = crop.resize((round(crop.width * scale), round(crop.height * scale)), Image.LANCZOS).convert("RGBA")
+        mask = rounded_mask(img.width, img.height, 24)  # 比 App 對話框的圓角（16px × 1.4）略大，角落才不會露出背景
+        at = ((CARD_W - img.width) // 2, (CARD_H - img.height) // 2)
+        shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        shadow.paste((0, 0, 0, 130), (at[0], at[1] + 8), mask)
+        framed = Image.alpha_composite(canvas, shadow.filter(ImageFilter.GaussianBlur(16)))
+        framed.paste(img, at, mask)
+        framed.putalpha(rounded_mask(CARD_W, CARD_H, 24))
+        img = framed
         out = IMAGES / f"{card['name']}.webp"
         img.save(out, quality=88, method=6)
         print(f"  {out.relative_to(ROOT)}（{img.width}×{img.height}，{out.stat().st_size // 1024} KB）")
@@ -520,7 +571,7 @@ def main() -> int:
     parser.add_argument("--skip-build", action="store_true", help="直接用現有的 desktop/dist/qa.html")
     parser.add_argument("--render-only", action="store_true", help="不重錄，用上次錄到的畫面重新合成")
     args = parser.parse_args()
-    for tool in ("ffmpeg", "img2webp"):
+    for tool in ("ffmpeg", "cwebp", "webpmux"):
         if not shutil.which(tool):
             parser.error(f"需要 {tool}")
     if not args.render_only:

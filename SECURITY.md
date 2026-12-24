@@ -38,4 +38,4 @@ These statements describe the checked-in implementation and release configuratio
 
 ShuoType 尚在預發行階段，只維護最新 `main` 與最新發行版。漏洞請使用本儲存庫的 [GitHub 私密漏洞回報表單](https://github.com/livejiaquan/ShuoType/security/advisories/new)，不要開公開 issue，也不要附上 API 金鑰、聽寫歷史或私人畫面內容。維護者盡力於七天內確認收到、十四天內提供初步處理進度，無法保證時限。
 
-範圍包括桌面程式、Keychain、模型下載及使用者選擇的 STT／LLM 外送請求。同一 macOS 使用者的程序與同源 WebView 屬信任範圍；WebView 另受正式版 CSP 與 Tauri 權限限制。雲端服務會收到使用者同意外送的資料，其後續處理由服務商條款規範。公開下載為 ad-hoc 簽章、未經 Apple 公證的 Apple Silicon dmg，附 SHA256，由 GitHub Actions 依 tag 建置成草稿後人工發布。上述防護以原始碼與發行流程設定為依據，不代表每個散佈檔均已獨立驗收。
+範圍包括桌面程式、Keychain、模型下載及使用者選擇的 STT／LLM 外送請求。同一 macOS 使用者的程序與同源 WebView 屬信任範圍；WebView 另受正式版 CSP 與 Tauri 權限限制。雲端服務會收到使用者同意外送的資料，其後續處理由服務商條款規範。公開下載為以專案固定自簽憑證簽章、未經 Apple 公證的 Apple Silicon dmg，附 SHA256，由 GitHub Actions 依 tag 建置成草稿後人工發布。上述防護以原始碼與發行流程設定為依據，不代表每個散佈檔均已獨立驗收。

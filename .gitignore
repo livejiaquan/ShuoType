@@ -18,5 +18,5 @@ history.jsonl
 # 維護者本地私人資料（不進 git、不進公開 repo）
 docs/superpowers/
 
-# 示範影片組裝的輸出（docs/launch/video/build.py），可以隨時重產
+# 影片輸出，可以隨時重產
 /docs/launch/video/out/

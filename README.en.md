@@ -11,7 +11,7 @@ Speech recognition runs on your Mac, or through cloud services with your own API
 
 [繁體中文](README.md) · **English** · [Changelog](CHANGELOG.md) · [Privacy](#privacy)
 
-[![Download for macOS](https://img.shields.io/badge/Download-macOS%20%C2%B7%20Apple%20Silicon-4966e9?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/livejiaquan/ShuoType/releases/latest)
+[![Download for macOS](https://img.shields.io/badge/Download-macOS%20%C2%B7%20Apple%20Silicon-4966e9?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/livejiaquan/ShuoType/releases)
 
 [![Release](https://img.shields.io/github/v/release/livejiaquan/ShuoType?include_prereleases&style=flat-square)](https://github.com/livejiaquan/ShuoType/releases)
 [![macOS 11+](https://img.shields.io/badge/macOS-11%2B-555?style=flat-square)](#install)
@@ -42,7 +42,7 @@ Speech recognition runs on your Mac, or through cloud services with your own API
     <td width="50%" valign="top">
       <img src="docs/images/feature-services.webp" alt="The speech service list in Settings: Groq, Google Gemini, then on-device Whisper, used top to bottom">
       <h3>Multiple speech services in a custom order</h3>
-      On-device Whisper is always kept as the last fallback. Cloud services such as Groq, Deepgram and Gemini can be added with your own keys and are used in the order you set. If a service runs out of quota, is busy, or has a key problem, the next sentence goes to the next service.
+      On-device Whisper is always kept as the last fallback. Cloud services such as Groq, Deepgram, and Gemini can be added with your own keys and are used in the order you set. If a service runs out of quota, is busy, or has a key problem, the next sentence goes to the next service.
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/feature-guide.webp" alt="The Add Cloud Service panel with Deepgram expanded: free tier, credit card, data use, Chinese support">
@@ -54,29 +54,34 @@ Speech recognition runs on your Mac, or through cloud services with your own API
     <td width="50%" valign="top">
       <img src="docs/images/feature-receipt.webp" alt="An expanded history entry: the original words, the cleaned-up text, and a data receipt listing api.groq.com and Gemini">
       <h3>A data receipt for each dictation</h3>
-      The history records what was sent, to which domain, and how long it took. When AI clean-up is on, the original transcript is kept as well, and <code>⌃⌘Z</code> replaces the pasted text with it.
+      The history records what was sent, to which domain, and how long it took. When AI cleanup is on, the original transcript is kept as well, and <code>⌃⌘Z</code> replaces the pasted text with it.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/feature-dictionary.webp" alt="The dictionary page adding the word Kubernetes, with FedAvg, non-IID and other saved terms behind it">
+      <img src="docs/images/feature-dictionary.webp" alt="The dictionary page adding the word Kubernetes, with FedAvg, non-IID, and other saved terms behind it">
       <h3>Personal dictionary</h3>
-      Names and technical terms such as FedAvg, non-IID or Kubernetes can be added so that recognition uses them as hints. Fixed replacements can be set for words that are often misrecognized.
+      Names and technical terms such as FedAvg, non-IID, or Kubernetes can be added so that recognition uses them as hints. Fixed replacements can be set for words that are often misrecognized.
     </td>
   </tr>
 </table>
 
 ## Features
 
-- **Speech recognition**: runs on-device with Whisper, or through ElevenLabs, Google Gemini, Groq, Deepgram, OpenAI or Mistral with your own API key.
+- **Speech recognition**: runs on-device with Whisper, or through ElevenLabs, Google Gemini, Groq, Deepgram, OpenAI, or Mistral with your own API key.
 - **Local by default**: audio and text stay on your Mac unless you add a cloud service. API keys are stored in the macOS Keychain.
-- **AI clean-up, translation and rewriting** (optional): uses Google Gemini or an OpenAI-compatible endpoint that you configure. If clean-up fails, adds numbers that were not in the transcript, or drops a negation, the raw transcript is pasted instead.
+- **AI cleanup, translation, and rewriting** (optional): uses Google Gemini or an OpenAI-compatible endpoint that you configure. If cleanup fails, adds numbers that were not in the transcript, or drops a negation, the raw transcript is pasted instead.
 - **Recovery when pasting fails**: if the text cannot be pasted, a card offers to copy it, and `⌃⌘V` pastes the last result again.
 
 ## Install
 
-1. Download the `.dmg` from [Releases](https://github.com/livejiaquan/ShuoType/releases) (Apple Silicon only) and drag ShuoType into Applications.
-2. The app is not notarized by Apple, so macOS blocks the first launch. Open **System Settings → Privacy & Security**, scroll to the bottom, and click **Open Anyway**.
+1. Download the `.dmg` and the matching `.sha256` file from [Releases](https://github.com/livejiaquan/ShuoType/releases) (Apple Silicon only). Checking the download in Terminal is recommended. Continue only if it prints `OK`:
+   ```bash
+   cd ~/Downloads && shasum -a 256 -c ShuoType_<version>_aarch64.dmg.sha256
+   ```
+   Then open the `.dmg` and drag ShuoType into Applications.
+2. The app is not notarized by Apple, so macOS blocks the first launch. Open ShuoType once, and click **Done** when macOS says it cannot be opened. Then go to **System Settings → Privacy & Security**, scroll to the bottom, click **Open Anyway** next to ShuoType, and confirm with your login password. You only need to do this once.
 3. On first launch, ShuoType asks for Microphone access (to record) and Accessibility access (to receive the hotkey and paste text).
-4. Later versions install from inside the app. When a new version is available, the home page shows a notice with an update button. You do not need to grant the permissions again.
+4. Before you use the `fn` (🌐) key, go to **System Settings → Keyboard** and set **Press 🌐 key to** to **Do Nothing**. Otherwise, macOS opens the emoji picker or its own dictation when you press the key.
+5. Later versions install from inside the app. When a new version is available, the home page shows a notice with an update button. You do not need to grant the permissions again.
 
 For Intel Macs, build from source. The steps are in the [Chinese README](README.md#從原始碼建置).
 
@@ -92,7 +97,7 @@ ShuoType has no analytics and no accounts. Audio and screen text stay on your Ma
 
 ## Feedback
 
-- Report bugs and suggestions in [Issues](https://github.com/livejiaquan/ShuoType/issues). In the app, **? → 回報問題…** copies the version, system information and diagnostic log so that you can paste them into the issue. The copied text does not include dictated text, audio or API keys.
+- Report bugs and suggestions in [Issues](https://github.com/livejiaquan/ShuoType/issues). In the app, **? → 回報問題…** (Report an Issue) copies the version, system information, and diagnostic log so that you can paste them into the issue. The copied text does not include dictated text, audio, or API keys.
 - Report security issues privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 - For code contributions, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -106,9 +111,9 @@ ShuoType uses the following open-source projects:
 - [Opus](https://opus-codec.org/): audio compression before upload.
 - [handy-keys](https://github.com/handy-computer/handy-keys): global hotkey listening.
 - [Handy](https://github.com/cjpais/Handy): the build script for the Apple Intelligence bridge is adapted from Handy's `build.rs`.
-- [OpenTypeless](https://github.com/tover0314-w/opentypeless): the AI clean-up prompt rules are adapted from OpenTypeless.
+- [OpenTypeless](https://github.com/tover0314-w/opentypeless): the AI cleanup prompt rules are adapted from OpenTypeless.
 
-The full list and license texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). They can also be viewed in the app under Settings → About.
+The full list and license texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). They can also be viewed in the app under Settings → About → Open Source Licenses (**設定 → 關於 → 開源授權**).
 
 ## License
 

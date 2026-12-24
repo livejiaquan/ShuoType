@@ -47,7 +47,7 @@ ShuoType 讓使用者自帶金鑰（BYOK），依自己排的順序使用多家�
 | base URL | `https://api.groq.com/openai/v1` | `https://api.openai.com/v1` | `https://api.mistral.ai/v1` |
 | 取得金鑰 | `https://console.groq.com/keys` | `https://platform.openai.com/api-keys` | `https://console.mistral.ai/`（側欄 API Keys） |
 | 模型（第一個為推薦） | `whisper-large-v3`（準確度優先）、`whisper-large-v3-turbo`（較快、較便宜） | `gpt-transcribe`（官方推薦；`gpt-4o-mini-transcribe` 已公告 2027-02-26 下架，已移除） | `voxtral-mini-latest`（只有一個，不顯示模型選項） |
-| 價格 | 免費方案內不收費；付費 $0.111／$0.04 每小時 | 約 $0.0045／$0.003 每分鐘 | $0.003 每分鐘 |
+| 價格 | 免費方案內不收費；付費 $0.111／$0.04 每小時 | 約 $0.0045／$0.003 每分鐘 | $0.0035 每分鐘（Voxtral Mini Transcribe 3，2026-12-24 查） |
 | 語言欄位 | 不送（2026-11-29 起；送 `zh` 時英文會被翻成中文） | `gpt-transcribe`：`languages[]=zh`、`languages[]=en`（**不可**同時送 `language`）；mini：`language=zh` | `language=zh` |
 | 詞彙偏置 | `prompt`（≤224 tokens） | `gpt-transcribe`：`keywords[]`（每詞一行，不可含 `<`、`>`、換行）；mini：`prompt` | `context_bias`（≤100 個詞，非英文為實驗性） |
 | 檔案上限 | 25 MB | 25 MB | 500 MB |
@@ -140,7 +140,7 @@ ShuoType 讓使用者自帶金鑰（BYOK），依自己排的順序使用多家�
 - 第 2 層（金鑰、計費說明、模型、允許傳送音訊）與第 3 層（資料如何處理、模型比較、進階）沿用既有三層結構，文案：
   - Groq 計費：「免費方案 · 每天約 8 小時音訊；未綁付款方式不會收費」（2026-12-04 曾誤改為「免費方案 · 額度在 Groq Console 查看；未綁付款方式不會收費」；2026-12-06 起改為「免費方案 · 每天最多 8 小時音訊、2,000 次；未綁付款方式不會收費」）
   - OpenAI 計費：「依用量計費 · 約每分鐘 US$0.0045」
-  - Mistral 計費：「依用量計費 · 每分鐘 US$0.003；需先在 Mistral 儲值」
+  - Mistral 計費：「依用量計費 · 每分鐘 US$0.0035；需先在 Mistral 儲值」
   - 同意第一句：「音訊將傳送至 ○○ 辨識。」Mistral 加提醒句：「預設可能用於改進 Mistral 模型，可在 Mistral 後台關閉。」
   - 資料揭露兩列（資料保留、模型訓練）照第 2 節表格，官方沒寫的顯示「官方文件未說明」並用淡色。
 - `retryDisclosure.ts`、`DataRouteSummary.tsx` 目前把 Gemini／ElevenLabs 的名稱與網域寫死，改成從後端的服務資料取，新增服務時不用再改這兩個檔。若現有指令沒有提供名稱與網域，就在既有的服務清單回應裡加欄位，不另開新指令。`types.ts` 的 `stt_provider` 型別一併放寬。其他寫死服務代號的前端檔案與測試（`Settings.tsx` 等）由實作者盤點後一併處理。

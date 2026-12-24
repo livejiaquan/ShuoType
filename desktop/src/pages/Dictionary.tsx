@@ -78,7 +78,7 @@ function WordDialog({ entry, opener, onClose, onSave, busy, error }: {
     <form onSubmit={(event) => { event.preventDefault(); if (term.trim() && source !== term.trim() && !busy) onSave(term.trim(), source); }}>
       <h2 id="word-dialog-title">{entry ? "編輯詞" : "新增詞"}</h2>
       {fixing ? <>
-        <label>常被聽成<input className="select" autoFocus={!entry || undefined} value={from} maxLength={200} disabled={busy} placeholder="例如：克拉洛" onChange={(event) => setFrom(event.target.value)} /></label>
+        <label>常被聽成<input className="select" autoFocus={!entry || undefined} value={from} maxLength={200} disabled={busy} placeholder="例如：說太普" onChange={(event) => setFrom(event.target.value)} /></label>
         <label>應該是<input className="select" autoFocus={entry ? true : undefined} value={term} maxLength={200} disabled={busy} placeholder="例如：ShuoType" onChange={(event) => setTerm(event.target.value)} /></label>
       </> : <label>詞<input className="select" autoFocus value={term} maxLength={200} disabled={busy} onChange={(event) => setTerm(event.target.value)} /></label>}
       {!entry && <label className="dictionary-check"><input type="checkbox" checked={fixing} disabled={busy} onChange={(event) => setFixing(event.target.checked)} />常被聽錯，要自動改正</label>}

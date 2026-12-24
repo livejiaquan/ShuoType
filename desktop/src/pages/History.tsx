@@ -11,7 +11,7 @@ import { IconCopy, SearchIcon, TrashIcon } from "../ui";
 import SearchField from "../components/SearchField";
 import { useFindShortcut } from "../useFindShortcut";
 import { TARGET_LANGUAGE_NAMES } from "../languages";
-import { MODE_NAMES, PROVIDER_LABEL, RETENTION_NAMES, STT_PROVIDER_NAME } from "../polishLabels";
+import { knownCustomService, MODE_NAMES, PROVIDER_LABEL, RETENTION_NAMES, STT_PROVIDER_NAME } from "../polishLabels";
 import { useModal } from "../dialogs";
 import "../styles/history.css";
 
@@ -261,7 +261,7 @@ function HistoryDetails({ entry, recording }: { entry: HistoryEntry; recording: 
   if (entry.data_receipt?.length) {
     rows.push({ term: "資料收據", value: entry.data_receipt.map((step, index) => <span className="history-receipt-step" key={`${step.host}-${index}`}>
       {step.service} → {step.host}：{step.fields.map((field) => RECEIPT_FIELD[field] ?? field).join("、")}
-      {step.chars !== undefined ? `，${step.chars} 字` : ""}{step.audio_ms !== undefined ? `，${step.audio_ms} 毫秒` : ""}{step.keyterms ? `，${step.keyterms} 個詞彙` : ""}
+      {step.chars !== undefined ? `，${step.chars} 字` : ""}{step.audio_ms !== undefined ? `，${formatDuration(step.audio_ms)}` : ""}{step.keyterms ? `，${step.keyterms} 個詞彙` : ""}
     </span>) });
   } else if (meta.codexPayloadStarted) {
     rows.push({ term: "資料收據", value: "Codex CLI 已送出文字，網域由 CLI 決定" });
@@ -276,7 +276,11 @@ function HistoryDetails({ entry, recording }: { entry: HistoryEntry; recording: 
   }
   if (meta.mode) rows.push({ term: "AI 整理", value: MODE_LABEL[meta.mode] });
   if (entry.target_language) rows.push({ term: "目標語言", value: TARGET_LANGUAGE_NAMES[entry.target_language] ?? entry.target_language });
-  if (meta.provider && meta.mode !== "raw") rows.push({ term: "AI 整理服務", value: PROVIDER_LABEL[meta.provider] ?? meta.provider });
+  if (meta.provider && meta.mode !== "raw") {
+    // 收據裡不含音訊的那一步就是 AI 整理；語音辨識可能送到另一家，不能拿它的網域來認。
+    const polishHost = entry.data_receipt?.find((step) => !step.fields.includes("audio"))?.host;
+    rows.push({ term: "AI 整理服務", value: knownCustomService(meta.provider, polishHost) ?? PROVIDER_LABEL[meta.provider] ?? meta.provider });
+  }
   // 不整理時「結果：原樣輸出」跟上一行重複，不列。
   if (meta.outcome && meta.outcome !== "raw") rows.push({ term: "結果", value: OUTCOME_LABEL[meta.outcome] ?? meta.outcome });
   if (meta.fallbackReason) rows.push({ term: "未整理原因", value: FALLBACK_LABEL[meta.fallbackReason] ?? meta.fallbackReason, warn: true });

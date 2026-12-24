@@ -267,12 +267,12 @@ const bridge = String.raw`
       { id: "whisper-large-v3", label: "Whisper Large v3", description: "準確度優先", recommended: true, free_quota: { level: "每分鐘 20 次、每天 2,000 次，每天最多 8 小時音訊", source: "Groq 官方 Rate Limits 頁 Free Plan 表格（2026-12-06）", warn: false }, median_ms: null, samples: 0 },
       { id: "whisper-large-v3-turbo", label: "Whisper Large v3 Turbo", description: "較快、較便宜", recommended: false, free_quota: { level: "每分鐘 20 次、每天 2,000 次，每天最多 8 小時音訊", source: "Groq 官方 Rate Limits 頁 Free Plan 表格（2026-12-06）", warn: false }, median_ms: null, samples: 0 },
     ],
-    deepgram: [{ id: "nova-3", label: "Nova-3", description: "繁體華語（中英混說時英文可能漏字，尚待實測）", recommended: true, free_quota: { level: "註冊贈送 US$200（一次性）", source: "Deepgram 官方文件", warn: false }, median_ms: null, samples: 0 }],
+    deepgram: [{ id: "nova-3", label: "Nova-3", description: "中文＋英文多語模式，中英混說與只說英文都能辨識；標點較少", recommended: true, free_quota: { level: "註冊贈送 US$200（一次性，不會過期）", source: "Deepgram 官方定價頁（2026-12-06）", warn: false }, median_ms: null, samples: 0 }],
     openai: [
       { id: "gpt-transcribe", label: "GPT Transcribe", description: "官方推薦，支援中英混說", recommended: true, free_quota: null, median_ms: null, samples: 0 },
       { id: "gpt-4o-mini-transcribe", label: "GPT-4o mini Transcribe", description: "較便宜", recommended: false, free_quota: null, median_ms: null, samples: 0 },
     ],
-    mistral: [{ id: "voxtral-mini-latest", label: "Voxtral Mini Transcribe", description: "一般語音辨識", recommended: true, free_quota: null, median_ms: null, samples: 0 }],
+    mistral: [{ id: "voxtral-mini-transcribe-latest", label: "Voxtral Mini Transcribe 3", description: "一般語音辨識", recommended: true, free_quota: null, median_ms: null, samples: 0 }],
   };
   const STT_META = {
     elevenlabs: { name: "ElevenLabs", host: "api.elevenlabs.io" },
@@ -1006,8 +1006,9 @@ const bridge = String.raw`
 })();
 </script>`;
 
+// 編碼宣告要放在假資料前面：瀏覽器只在開頭約 1 KB 找 charset，找不到就用猜的，中文偶爾會變亂碼。
 const qa = index
-  .replace("<head>", `<head>${bridge}`)
+  .replace("<head>", `<head><meta charset="UTF-8" />${bridge}`)
   .replace("<title>ShuoType</title>", "<title>ShuoType User Journey QA</title>");
 
 await writeFile(qaPath, qa);

@@ -20,7 +20,7 @@ it("shows exactly what will be copied and copies description, environment and lo
   expect(preview).toContain("Slack 裡沒有貼上");
   expect(preview).toContain("macOS 26.6.2 · aarch64 · 16 GB");
   expect(preview).toContain("語音辨識：ElevenLabs");
-  expect(preview).toContain("AI 整理：AI 整理（自訂服務（OpenAI 相容））");
+  expect(preview).toContain("AI 整理：已開啟（自訂服務）\n");
   expect(preview).toContain("t1  INFO started（×3）");
   fireEvent.click(copy);
   // 複製後說明要貼到哪裡，並可直接打開 GitHub 的新 issue 頁（網址由後端決定）。
@@ -35,9 +35,14 @@ it("shows exactly what will be copied and copies description, environment and lo
 });
 
 it.each([
-  [{ effective_mode: "intent", llm_provider: "custom" }, "AI 整理：AI 整理（自訂服務（OpenAI 相容））"],
+  [{ effective_mode: "intent", llm_provider: "custom", endpoint_origin: "https://generativelanguage.googleapis.com" }, "AI 整理：已開啟（Google Gemini）\n"],
+  [{ effective_mode: "intent", llm_provider: "custom", endpoint_origin: "https://api.openai.com" }, "AI 整理：已開啟（OpenAI）\n"],
+  [{ effective_mode: "intent", llm_provider: "custom", endpoint_origin: "https://llm.example.com" }, "AI 整理：已開啟（自訂服務）\n"],
+  [{ effective_mode: "intent", llm_provider: "custom", endpoint_origin: "不是網址" }, "AI 整理：已開啟（自訂服務）\n"],
+  [{ effective_mode: "clean", llm_provider: "apple", endpoint_origin: null }, "AI 整理：已開啟（Apple Intelligence）\n"],
+  [{ effective_mode: "raw", llm_provider: "custom", endpoint_origin: "https://generativelanguage.googleapis.com" }, "AI 整理：不整理\n"],
   [{ effective_mode: "raw", llm_provider: "off" }, "AI 整理：不整理\n"],
-  [{ effective_mode: "intent", llm_provider: "new-provider" }, "AI 整理：AI 整理（new-provider）"],
+  [{ effective_mode: "intent", llm_provider: "new-provider" }, "AI 整理：已開啟（new-provider）\n"],
   [{}, "AI 整理：未確認\n"],
 ])("names the polish setup in words, not internal codes: %o", async (patch, expected) => {
   invoke.mockImplementation(async () => ({ os_version: "26", architecture: "aarch64", memory_gb: 16, log_tail: "" }));

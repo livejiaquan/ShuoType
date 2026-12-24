@@ -485,7 +485,7 @@ it("does not save a delayed pointer reorder after unmount", async () => {
 it("shows Groq with two models, its billing line verbatim, and toggles its dictionary option", async () => {
   view = { ...view, services: [newSvc("groq")], active: "groq" };
   renderIt();
-  expect(await screen.findByText("免費方案 · 每天最多 8 小時音訊、2,000 次；未綁付款方式不會收費")).toBeTruthy();
+  expect(await screen.findByText("免費方案 · 每天最多 8 小時音訊、2,000 次；升級 Developer 方案才要綁付款方式")).toBeTruthy();
   expect((screen.getByRole("combobox", { name: "Groq 模型" }) as HTMLSelectElement).options).toHaveLength(2);
   expect(screen.getByText("傳送字典詞彙以提高專有名詞辨識率。")).toBeTruthy();
   expect(screen.queryByText(/最多 100 個/)).toBeNull();
@@ -499,11 +499,21 @@ it("shows each new service's own dictionary note and billing line", async () => 
   renderIt();
   // 同意提醒已移到「新增服務」的確認步驟（另有測試）；已同意的展開區不再重複。
   expect(await screen.findByText("傳送最多 50 個字典詞彙以提高專有名詞辨識率；Deepgram 每分鐘加收約 US$0.0013。")).toBeTruthy();
-  expect(screen.getByText("依用量計費 · 每分鐘 US$0.003；需先在 Mistral 儲值")).toBeTruthy();
+  expect(screen.getByText("依用量計費 · 每分鐘 US$0.0035；需先在 Mistral 儲值")).toBeTruthy();
   expect(screen.getByText("註冊贈送 US$200 · 用完才需付費")).toBeTruthy();
   // 已下架的 mini 不再列價格。
   expect(screen.getByText("依用量計費 · GPT Transcribe 約每分鐘 US$0.0045")).toBeTruthy();
   expect(screen.getByText("不保留")).toBeTruthy();
+});
+
+it("states data use the same way as the add-service panel, dated with the last check", async () => {
+  view = { ...view, services: [svc({ id: "elevenlabs", has_key: true, consented: true, enabled: true }), newSvc("mistral")], active: "elevenlabs" };
+  renderIt();
+  // 與 stt/guide.rs（VERIFIED_ON 2026-12-06）同一份查證結果。
+  expect(await screen.findByText("可在 ElevenLabs 帳號設定關閉「資料用於訓練」")).toBeTruthy();
+  expect(screen.getByText("免費模式可能拿來訓練，付費方案官方文件未說明是否預設使用；都可在 Mistral 後台關閉").className).toBe("warn");
+  expect(screen.queryByText("尚未確認")).toBeNull();
+  expect(screen.getAllByText(/（2026 年 12 月）$/)).toHaveLength(2);
 });
 
 const writeCalls = () => invoke.mock.calls.filter(([cmd]) => cmd === "update_stt_services" || cmd === "set_stt_service_consent");

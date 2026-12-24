@@ -1,7 +1,7 @@
 //! 開發工具：量「放開熱鍵後、送出辨識請求前」在本機做的運算各花多久。
 //! 走 App 同一組函式（重取樣 → 電平統計 → 正規化 → Ogg Opus 編碼），不連網、不讀設定。
 //! 用法：cargo run --release --example perf_local -- <放 16 kHz WAV 的資料夾> [秒數 ...]
-//! 例：  cargo run --release --example perf_local -- ~/Development/claro-build/stt-fixtures 5 25 82
+//! 例：  cargo run --release --example perf_local -- /path/to/stt-fixtures 5 25 82
 
 use shuotype_lib::{audio, stt::ogg_opus};
 use std::time::Instant;

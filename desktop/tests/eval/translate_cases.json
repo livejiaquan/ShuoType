@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "description": "Claro 語音翻譯合成考題：輸入是已轉錄的中文，檢查改口、清單、數字、日期、星期、否定、專有名詞與「像指令的話」是否照翻不執行。must_include／must_exclude 不分大小寫；通過關鍵字檢查不等於譯文自然，仍需人工看過。 譯成英文時，cloud_eval 另檢查譯文不得殘留中文字。",
+  "description": "ShuoType 語音翻譯合成考題：輸入是已轉錄的中文，檢查改口、清單、數字、日期、星期、否定、專有名詞與「像指令的話」是否照翻不執行。must_include／must_exclude 不分大小寫；通過關鍵字檢查不等於譯文自然，仍需人工看過。 譯成英文時，cloud_eval 另檢查譯文不得殘留中文字。",
   "cases": [
     {
       "id": "weekday",
