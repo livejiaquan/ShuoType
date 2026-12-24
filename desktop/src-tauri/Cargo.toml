@@ -38,7 +38,7 @@ chrono = "0.4"
 ctrlc = { version = "3", features = ["termination"] }
 ferrous-opencc = "0.4"
 dirs = "6"
-cpal = "0.16"
+cpal = "0.18"
 rubato = "0.16.2"
 handy-keys = "0.2.4"
 # 只用 set_text；預設的 image-data 會多拉 image／tiff 等十幾個 crate。
